@@ -173,7 +173,7 @@ function safeId(s){return btoa(unescape(encodeURIComponent(String(s)))).replace(
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function status(t,err){const e=$("#st");e.textContent=t;e.className=err?"err":"";}
 function fail(e){const admin=isAdmin();
-if(e&&(e.code==="auth"||e.code==="forbidden")){status(e.code==="auth"?"ログイン情報を確認できませんでした。いちど「ログアウト」して、ログインし直してください。":"この操作を行う権限がありません。",true);return;}
+if(e&&(e.code==="auth"||e.code==="forbidden")){status(e.code==="auth"?"ログイン情報を確認できませんでした。いちど「ログアウト」して、ログインし直してください。("+e.message+")":"この操作を行う権限がありません。",true);return;}
 if(e&&e.message&&!e.code){status("通信できませんでした。しばらくしてからもう一度お試しください。("+e.message+")",true);return;}
 if(isQuotaErr(e)){status(admin?"Google Sheetsへの書き込みが集中し、1分あたりの制限にかかりました。自動で再試行しましたが解消しませんでした。1分ほど時間をおいてから、もう一度お試しください。":"保存処理が混み合っています。1分ほど時間をおいてから、もう一度お試しください。",true);return;}
 const ma={server_not_connected:"Google Sheets が接続されていません。claude.ai の設定 → コネクタで追加してください。",needs_reauth:"Google Sheets の再接続が必要です。claude.ai の設定 → コネクタから接続し直してください。",not_in_manifest:"このページでの Google Sheets の利用が許可されていません。",selection_required:"Google Sheets のコネクタが複数あります。使うものを選んでください。",blocked_by_policy:"組織の設定により、この操作は許可されていません。",server_unavailable:"Google Sheets に一時的に接続できません。少し待ってから「更新」を押してください。"};

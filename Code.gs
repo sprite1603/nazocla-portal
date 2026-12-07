@@ -39,14 +39,15 @@ function findAccount_(u) {
   return null;
 }
 // パスワード(SHA-256)を検証する。平文で保存されていた古いデータはハッシュへ自動移行する。
+var WHY = "";
 function verify_(u, passHash) {
   u = String(u || "").trim(); passHash = String(passHash || "").toLowerCase();
-  if (!u || !isHex64_(passHash)) return null;
+  if (!u || !isHex64_(passHash)) { WHY = "no_credentials"; return null; }
   const acc = findAccount_(u);
-  if (!acc) return null;
-  if (isHex64_(acc.pass)) return acc.pass.toLowerCase() === passHash ? acc : null;
+  if (!acc) { WHY = "no_account"; return null; }
+  if (isHex64_(acc.pass)) { if (acc.pass.toLowerCase() === passHash) return acc; WHY = "bad_password"; return null; }
   if (sha256Hex_(acc.pass) === passHash) { sheet_("accounts").getRange(acc.row, 2).setValue(passHash); acc.pass = passHash; return acc; }
-  return null;
+  WHY = "bad_password"; return null;
 }
 function memberRows_() {
   return readAll_("members", 7).map((r, i) => ({ name: String(r[0] || "").trim(), admin: String(r[5] || "").trim().toUpperCase() === "TRUE", row: i + 2 }));
@@ -117,7 +118,7 @@ function allowedWrite_(p, acc, admin) {
 }
 function write_(b) {
   const acc = verify_(b.u, b.passHash);
-  if (!acc) return { ok: false, error: "auth" };
+  if (!acc) return { ok: false, error: "auth", message: "auth:" + WHY };
   const admin = isAdmin_(acc), ops = Array.isArray(b.ops) ? b.ops : [];
   const parsed = ops.map(o => parseRange_(o.range));
   for (let i = 0; i < ops.length; i++) {
@@ -134,7 +135,7 @@ function write_(b) {
 }
 function append_(b) {
   const acc = verify_(b.u, b.passHash);
-  if (!acc) return { ok: false, error: "auth" };
+  if (!acc) return { ok: false, error: "auth", message: "auth:" + WHY };
   if (b.sheet !== "matches" && b.sheet !== "games") return { ok: false, error: "forbidden" };
   const cols = Array.isArray(b.cols) ? b.cols.slice(0, COLS[b.sheet]).map(x => (typeof x === "string" && /^[=+\-@]/.test(x) ? "'" + x : x)) : [];
   if (!cols.length || !cols[0]) return { ok: false, error: "invalid" };
@@ -146,7 +147,7 @@ function append_(b) {
 }
 function setDoc_(b) {
   const acc = verify_(b.u, b.passHash);
-  if (!acc) return { ok: false, error: "auth" };
+  if (!acc) return { ok: false, error: "auth", message: "auth:" + WHY };
   const name = String(b.name || "").trim(), value = String(b.value == null ? "" : b.value);
   if (!name) return { ok: false, error: "invalid" };
   let sh, key1, key2;
