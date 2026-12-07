@@ -1,2 +1,2 @@
-// Apps Script の「ウェブアプリ」URL(…/exec)をここに貼り付けてください。手順は README.md を参照。
-window.APP_CONFIG = { apiUrl: "" };
+// Apps Script の「ウェブアプリ」URL(…/exec)。手順は README.md を参照。
+window.APP_CONFIG = { apiUrl: "https://script.google.com/macros/s/AKfycbzRAq8KQCNV56E6ocw6rSSbRAMgBO1mke6fM-FlxkxDB4_Rft_Pd4o-1-wX01TPUldyIA/exec" };
