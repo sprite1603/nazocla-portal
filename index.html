@@ -253,7 +253,14 @@ const lg=String(r[4]||"").split(",").map(x=>x.trim()).filter(Boolean);if(lg.leng
 return{id:String(r[0]),by:String(r[1]||""),text:String(r[2]||""),game:String(r[3]||""),at:String(r[5]||""),status:String(r[6]||""),cands:String(r[7]||"").split("|").filter(Boolean),fin:String(r[8]||""),react:R};}).filter(x=>x.id&&x.text).reverse();
 votes=(SD&&SD.votes||[]).map(r=>({id:String(r[0]),m:String(r[1]||""),a:String(r[2]||"").split(","),at:String(r[3]||"")}));
 ratings=rr.filter(r=>r[0]).map((r,i)=>({m:String(r[0]).trim(),g:String(r[1]||"").trim(),r:parseFloat(r[2])||1500,n:parseInt(r[3],10)||0,w:parseInt(r[4],10)||0,row:i+2}));
-ratingsIdx=new Map(ratings.map(e=>[e.m+"|"+e.g,e]));ratingsNextRow=ratings.length+2;}
+ratingsIdx=new Map(ratings.map(e=>[e.m+"|"+e.g,e]));ratingsNextRow=ratings.length+2;
+// adminアカウントは、本人以外のユーザーには見せない(メンバー一覧・参加者・投稿者・リアクション・投票)
+const hid=new Set();members.forEach(x=>{if(String(x.name).toLowerCase()==="admin")hid.add(x.name);});accounts.forEach(a=>{if(String(a.u).toLowerCase()==="admin"&&a.m)hid.add(a.m);});
+const me0=curMemberName();if(me0)hid.delete(me0);
+if(hid.size){members=members.filter(x=>!hid.has(x.name));
+events.forEach(e=>{e.mem=e.mem.filter(n=>!hid.has(n));if(hid.has(e.by))e.by="匿名";});
+board.forEach(p=>{if(hid.has(p.by))p.by="匿名:admin";Object.keys(p.react).forEach(k=>{if(Array.isArray(p.react[k]))p.react[k]=p.react[k].filter(n=>!hid.has(n));});});
+votes=votes.filter(v=>!hid.has(v.m));}}
 // ゲームごとの設定(games シートの B=最小人数, C=最大人数, D=レート非表示フラグ)
 function rateShown(g){const m=gameMeta[g];return !(m&&m.hide);}
 function rankGames(){return isAdmin()?games:games.filter(rateShown);}
