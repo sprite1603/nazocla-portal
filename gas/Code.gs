@@ -86,6 +86,7 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(30000);
+    try { repairNames_(); } catch (err) {}
     let res;
     switch (b.action) {
       case "data": { const a = verify_(b.u, b.passHash), s = snapshot_(); if (a) s.mine = mineOf_(s, a); return json_(s); }
@@ -163,18 +164,29 @@ function write_(b) {
     const p = parsed[i];
     if (p.sheet === "members" && p.c1 === 1 && p.c2 === 1 && p.r1 === p.r2) {
       const nn = String(o.values[0][0] || "").trim();
-      if (nn && nn !== acc.m) renameEverywhere_(acc.m, nn);
+      if (nn && nn !== acc.m) { const mp = {}; mp[acc.m] = nn; renameEverywhere_(mp); }
     }
   });
   return { ok: true };
 }
-function renameEverywhere_(oldN, newN) {
+// 過去に表示名を変えた人の分: アカウントのユーザー名(登録時の名前)と今の表示名が違えば、旧名を今の名前に直す(1回だけ実行)
+function repairNames_() {
+  const sp = PropertiesService.getScriptProperties();
+  if (sp.getProperty("names_repaired_v1")) return;
+  const names = {}; memberRows_().forEach(m => { names[m.name] = 1; });
+  const mp = {}; let any = false;
+  readAll_("accounts", 3).forEach(a => { const u = String(a[0] || "").trim(), m = String(a[2] || "").trim(); if (u && m && u !== m && !names[u] && names[m]) { mp[u] = m; any = true; } });
+  if (any) renameEverywhere_(mp);
+  sp.setProperty("names_repaired_v1", "1");
+}
+function renameEverywhere_(mp) {
+  const nm = x => (Object.prototype.hasOwnProperty.call(mp, String(x)) ? mp[String(x)] : x);
   const lastCol = (sh, c) => { const l = sh.getLastRow(); return l < 2 ? null : sh.getRange(2, c, l - 1, 1); };
-  const mapList = v => String(v == null ? "" : v).split(/[,、]/).map(x => x.trim()).filter(Boolean).map(x => x === oldN ? newN : x).join(",");
+  const mapList = v => String(v == null ? "" : v).split(/[,、]/).map(x => x.trim()).filter(Boolean).map(nm).join(",");
   // 予定: 登録者(E列)・参加者(G列)
   const ev = sheet_("events", EVH);
   const eb = lastCol(ev, 5), em = lastCol(ev, 7);
-  if (eb) eb.setNumberFormat("@").setValues(eb.getValues().map(r => [String(r[0]) === oldN ? newN : r[0]]));
+  if (eb) eb.setNumberFormat("@").setValues(eb.getValues().map(r => [nm(r[0])]));
   if (em) em.setNumberFormat("@").setValues(em.getValues().map(r => [mapList(r[0])]));
   // 掲示板: 投稿者(B列、匿名は印を作り直す)・リアクション(J列)
   const bd = sheet_("board", HDR.board), bl = bd.getLastRow();
@@ -182,11 +194,11 @@ function renameEverywhere_(oldN, newN) {
     const rg = bd.getRange(2, 1, bl - 1, 10), vals = rg.getValues();
     vals.forEach(r => {
       const id = String(r[0]);
-      if (String(r[1]) === oldN) r[1] = newN;
-      else if (String(r[1]) === anonTag_(oldN, id)) r[1] = anonTag_(newN, id);
+      if (Object.prototype.hasOwnProperty.call(mp, String(r[1]))) r[1] = mp[String(r[1])];
+      else Object.keys(mp).some(o => { if (String(r[1]) === anonTag_(o, id)) { r[1] = anonTag_(mp[o], id); return true; } return false; });
       try {
         const rx = JSON.parse(String(r[9] || "{}")); let ch = false;
-        Object.keys(rx).forEach(k => { if (Array.isArray(rx[k])) { const a = rx[k].map(x => { if (x === oldN) { ch = true; return newN; } return x; }); rx[k] = a; } });
+        Object.keys(rx).forEach(k => { if (Array.isArray(rx[k])) { const a = rx[k].map(x => { const y = nm(x); if (y !== x) ch = true; return y; }); rx[k] = a; } });
         if (ch) r[9] = JSON.stringify(rx);
       } catch (e) {}
     });
@@ -194,10 +206,10 @@ function renameEverywhere_(oldN, newN) {
   }
   // 投票(B列)
   const vt = sheet_("votes", HDR.votes), vm = lastCol(vt, 2);
-  if (vm) vm.setNumberFormat("@").setValues(vm.getValues().map(r => [String(r[0]) === oldN ? newN : r[0]]));
+  if (vm) vm.setNumberFormat("@").setValues(vm.getValues().map(r => [nm(r[0])]));
   // レーティング(A列)
   const rt = sheet_("ratings"), rm = lastCol(rt, 1);
-  if (rm) rm.setValues(rm.getValues().map(r => [String(r[0]) === oldN ? newN : r[0]]));
+  if (rm) rm.setValues(rm.getValues().map(r => [nm(r[0])]));
 }
 function append_(b) {
   const acc = verify_(b.u, b.passHash);
