@@ -12,6 +12,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
+      - name: Secrets の登録を確認
+        env:
+          A: ${{ secrets.CLASPRC_JSON }}
+          B: ${{ secrets.SCRIPT_ID }}
+          C: ${{ secrets.DEPLOYMENT_ID }}
+        run: |
+          for n in A:CLASPRC_JSON B:SCRIPT_ID C:DEPLOYMENT_ID; do v="${n%%:*}"; [ -n "${!v}" ] || echo "::error::Secret ${n#*:} が空です(未登録、または名前の違い)"; done
+          [ -n "$A" ] && [ -n "$B" ] && [ -n "$C" ]
       - name: clasp の認証情報を設定
         env:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
@@ -23,5 +31,5 @@ jobs:
         env:
           DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
         run: |
-          npx --yes @google/clasp@2 push -f
-          npx --yes @google/clasp@2 deploy -i "$DEPLOYMENT_ID" -d "GitHub ${GITHUB_SHA::7}"
+          npx --yes @google/clasp@latest push -f
+          npx --yes @google/clasp@latest deploy -i "$DEPLOYMENT_ID" -d "GitHub ${GITHUB_SHA::7}"
