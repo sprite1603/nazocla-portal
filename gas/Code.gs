@@ -6,7 +6,12 @@
 const TZ = Session.getScriptTimeZone();
 const TEXT_SHEETS = { board: 10, votes: 4 };
 const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions"], votes: ["pollId", "member", "answers", "at"] };
-const COLS = { members: 7, matches: 3, games: 4, ratings: 5, accounts: 3, events: 6 };
+const COLS = { members: 7, matches: 3, games: 4, ratings: 5, accounts: 3, events: 7 };
+const EVH = ["date", "title", "time", "place", "by", "game", "members"];
+function memList_(x) {
+  const names = memberRows_().map(m => m.name), seen = {};
+  return String(x == null ? "" : x).split(/[,、|]/).map(t => t.trim()).filter(t => t && names.indexOf(t) >= 0 && !seen[t] && (seen[t] = 1)).join(",");
+}
 
 function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
 function sheet_(name, header) {
@@ -20,7 +25,7 @@ function cell_(v) {
   return v;
 }
 function readAll_(name, width) {
-  const sh = sheet_(name, HDR[name] ? HDR[name] : name === "events" ? ["date", "title", "time", "place", "by", "game"] : name === "icons" ? ["type", "name", "dataUrl"] : name === "settings" ? ["key", "value"] : null);
+  const sh = sheet_(name, HDR[name] ? HDR[name] : name === "events" ? EVH : name === "icons" ? ["type", "name", "dataUrl"] : name === "settings" ? ["key", "value"] : null);
   const lastRow = sh.getLastRow();
   if (lastRow < 2) return [];
   return sh.getRange(2, 1, lastRow - 1, width || Math.max(1, sh.getLastColumn())).getValues().map(r => r.map(cell_));
@@ -63,7 +68,7 @@ function core_() {
   const core = {
     members: readAll_("members", 7), matches: readAll_("matches", 3), games: readAll_("games", 4),
     ratings: readAll_("ratings", 5), accounts: readAll_("accounts", 3).map(r => [r[0], "", r[2]]), // パスワードは返さない
-    events: readAll_("events", 6), board: readAll_("board", 10), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
+    events: readAll_("events", 7), board: readAll_("board", 10), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
   };
   try { const s = JSON.stringify(core); if (s.length < 90000) cache.put("core", s, 600); } catch (e) {}
   return core;
@@ -161,11 +166,11 @@ function append_(b) {
   if (b.sheet !== "matches" && b.sheet !== "games" && b.sheet !== "events") return { ok: false, error: "forbidden" };
   const cols = Array.isArray(b.cols) ? b.cols.slice(0, COLS[b.sheet]).map(x => (typeof x === "string" && /^[=+\-@]/.test(x) ? "'" + x : x)) : [];
   if (!cols.length || !cols[0]) return { ok: false, error: "invalid" };
-  if (b.sheet === "events") { cols[0] = String(cols[0] || ""); while (cols.length < 6) cols.push(""); cols[4] = acc.m; if (!/^\d{4}-\d{2}-\d{2}$/.test(cols[0]) || !cols[1]) return { ok: false, error: "invalid" }; }
-  const sh = sheet_(b.sheet, b.sheet === "events" ? ["date", "title", "time", "place", "by", "game"] : null), last = sh.getLastRow();
+  if (b.sheet === "events") { cols[0] = String(cols[0] || ""); while (cols.length < 7) cols.push(""); cols[4] = acc.m; cols[6] = memList_(cols[6]); if (!/^\d{4}-\d{2}-\d{2}$/.test(cols[0]) || !cols[1]) return { ok: false, error: "invalid" }; }
+  const sh = sheet_(b.sheet, b.sheet === "events" ? EVH : null), last = sh.getLastRow();
   let n = 1;
   if (last >= 1) { const a = sh.getRange(1, 1, last, 1).getValues(); for (let i = a.length - 1; i >= 0; i--) if (String(a[i][0]) !== "") { n = i + 2; break; } }
-  if (b.sheet === "events") sh.getRange(n, 1, 1, 6).setNumberFormat("@");
+  if (b.sheet === "events") sh.getRange(n, 1, 1, 7).setNumberFormat("@");
   sh.getRange(n, 1, 1, cols.length).setValues([cols]);
   return { ok: true, row: n };
 }
@@ -196,7 +201,7 @@ function setDoc_(b) {
 
 // ---- 予定(カレンダー) ----
 function eventOwnerCheck_(b, acc) {
-  const sh = sheet_("events", ["date", "title", "time", "place", "by", "game"]), row = parseInt(b.row, 10);
+  const sh = sheet_("events", EVH), row = parseInt(b.row, 10);
   if (!(row >= 2) || row > sh.getLastRow()) return { err: "not_found" };
   const cur = sh.getRange(row, 1, 1, 6).getValues()[0].map(cell_);
   if (String(cur[0]) !== String(b.date0) || String(cur[1]) !== String(b.title0)) return { err: "stale" };
@@ -211,8 +216,8 @@ function editEvent_(b) {
   if (c.err) return { ok: false, error: c.err };
   const date = String(b.date || ""), title = clean_(b.title);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !title) return { ok: false, error: "invalid" };
-  c.sh.getRange(c.row, 1, 1, 6).setNumberFormat("@");
-  c.sh.getRange(c.row, 1, 1, 6).setValues([[date, title, clean_(b.time), clean_(b.place), c.by, clean_(b.game)]]);
+  c.sh.getRange(c.row, 1, 1, 7).setNumberFormat("@");
+  c.sh.getRange(c.row, 1, 1, 7).setValues([[date, title, clean_(b.time), clean_(b.place), c.by, clean_(b.game), memList_(b.members)]]);
   return { ok: true };
 }
 function deleteEvent_(b) {
@@ -331,7 +336,8 @@ function finalizePost_(b) {
   if (!c) return { ok: false, error: "invalid" };
   r.f.sh.getRange(r.f.row, 7).setValue("done");
   r.f.sh.getRange(r.f.row, 9).setNumberFormat("@").setValue(c);
-  const ev = sheet_("events", ["date", "title", "time", "place", "by", "game"]), n = ev.getLastRow() + 1;
-  ev.getRange(n, 1, 1, 6).setNumberFormat("@").setValues([[c.slice(0, 10), String(r.f.vals[2]).slice(0, 60), c.slice(11), "", String(r.f.vals[1]).indexOf("匿名:") === 0 ? "匿名" : String(r.f.vals[1]), String(r.f.vals[3] || "")]]);
+  const ev = sheet_("events", EVH), n = ev.getLastRow() + 1;
+  const ci = parseInt(b.index, 10), yes = readAll_("votes", 4).filter(v => String(v[0]) === String(r.f.vals[0]) && String(v[2]).split(",")[ci] === "o").map(v => String(v[1]));
+  ev.getRange(n, 1, 1, 7).setNumberFormat("@").setValues([[c.slice(0, 10), String(r.f.vals[2]).slice(0, 60), c.slice(11), "", String(r.f.vals[1]).indexOf("匿名:") === 0 ? "匿名" : String(r.f.vals[1]), String(r.f.vals[3] || ""), memList_(yes.join(","))]]);
   return { ok: true };
 }
