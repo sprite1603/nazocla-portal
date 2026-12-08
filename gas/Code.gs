@@ -99,7 +99,7 @@ function doPost(e) {
       case "deleteEvent": res = deleteEvent_(b); break;
       default: return json_({ ok: false, error: "unknown_action" });
     }
-    if (res && res.ok) { CacheService.getScriptCache().remove("core"); res.data = snapshot_(); }
+    if (res && res.ok) { CacheService.getScriptCache().remove("core"); if (!b.slim) res.data = snapshot_(); }
     return json_(res);
   } catch (err) {
     return json_({ ok: false, error: "server_error", message: String(err) });

@@ -500,6 +500,13 @@ function renderCalTab(){renderCal($("#cal"));}
 async function act(fn,msg,after){if(busy)return;busy=true;status("保存しています…");lockUI("保存しています…");
 try{await fn();busy=false;unlockUI();if(after)after();await loadAll();doneMsg(msg);}catch(e){busy=false;unlockUI();if(e&&(e.code==="not_found"||e.code==="closed")){if(after)after();await loadAll();status(e.code==="closed"?"この日程調整は確定済みです":"対象が見つかりませんでした。最新の状態に切り替えました",true);}else fail(e);}}
 function needLogin(){if(curMemberName())return true;status("この操作にはログインが必要です。マイページからログインしてください",true);return false;}
+let rxChain=Promise.resolve(),rxPending=0;
+// リアクションは画面を先に更新し、保存は裏で順番に送る(待たされない)
+function reactNow(id,emoji){const me=curMemberName(),p=board.find(x=>x.id===id);if(!p||!me)return;
+const l=p.react[emoji]||[];p.react[emoji]=l.includes(me)?l.filter(x=>x!==me):l.concat([me]);if(!p.react[emoji].length)delete p.react[emoji];
+renderBoardTab();rxPending++;
+rxChain=rxChain.then(()=>apiPost("reactPost",Object.assign({id:id,emoji:emoji,slim:true},authObj()))).catch(e=>{status("リアクションを保存できませんでした。もう一度お試しください",true);SDdirty=true;}).then(async()=>{rxPending--;if(rxPending>0)return;
+try{await fetchSD();await loadSheet();const ta=document.querySelector("#bpf textarea");if(!ta||(ta.value===""&&document.activeElement!==ta))renderBoardTab();}catch(e){}});}
 const EMOJIS=["🙋","👍","❤️","🎉","😂"];
 function postStatusHTML(p){if(p.status==="poll")return'<p style="margin:6px 0;color:var(--rise);font-weight:700">🗳 日程調整中</p>';if(p.status==="done")return'<p style="margin:6px 0;color:var(--good);font-weight:700">✅ 日程確定: '+esc(fmtCand(p.fin))+'</p>';return'<p style="margin:6px 0;color:var(--mute);font-size:.8rem">📢 メンバー募集中</p>';}
 function renderBoard(box){const me=curMemberName();
@@ -517,7 +524,7 @@ return'<div class="card" style="margin-bottom:8px"><div class="mcard" style="mar
 +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+re+'</div>'+(names?'<p style="margin:6px 0 0;font-size:.75rem;word-break:break-all">'+names+'</p>':'')
 +'<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">'+ctl+(own?'<button type="button" class="btn sub danger bdel" data-id="'+esc(p.id)+'" style="padding:6px 10px;font-size:.78rem;margin-left:auto">削除</button>':'')+'</div></div>';}).join(""):'<p class="empty">まだ投稿がありません。最初の投稿をしてみましょう。</p>');
 $("#bpf").onsubmit=e=>{e.preventDefault();if(!needLogin())return;const f=e.target,t=f.t.value.trim();if(!t)return;act(()=>apiPost("addPost",Object.assign({text:t,game:f.g.value},authObj())),"投稿しました");};
-box.querySelectorAll(".rx").forEach(b=>b.onclick=()=>{if(!needLogin())return;act(()=>apiPost("reactPost",Object.assign({id:b.dataset.id,emoji:b.dataset.e},authObj())),"リアクションしました");});
+box.querySelectorAll(".rx").forEach(b=>b.onclick=()=>{if(!needLogin())return;reactNow(b.dataset.id,b.dataset.e);});
 box.querySelectorAll(".bdel").forEach(b=>b.onclick=()=>{if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="もう一度押すと削除";return;}act(()=>apiPost("deletePost",Object.assign({id:b.dataset.id},authObj())),"削除しました");});
 box.querySelectorAll(".bstart").forEach(b=>b.onclick=()=>{const p=board.find(x=>x.id===b.dataset.id);if(p)showPollCreatePopup(p);});
 box.querySelectorAll(".bpoll").forEach(b=>b.onclick=()=>{const p=board.find(x=>x.id===b.dataset.id);if(p)showPollPopup(p);});}
