@@ -308,7 +308,14 @@ function priv_(snap, acc) {
   if (isAdmin_(acc)) snap.anonBy = anonWho_(snap);
 }
 function anonWho_(snap) {
-  const names = memberRows_().map(m => m.name).concat(readAll_("accounts", 3).map(a => String(a[0] || "").trim())).filter(Boolean), out = {};
+  // 照合する名前の候補: 今のメンバー名・アカウントのユーザー名/表示名・予定や投票などに出てくる名前
+  const set = {}, add = x => { x = String(x == null ? "" : x).trim(); if (x && x.indexOf("匿名") !== 0) set[x] = 1; };
+  memberRows_().forEach(m => add(m.name));
+  readAll_("accounts", 3).forEach(a => { add(a[0]); add(a[2]); });
+  (snap.events || []).forEach(e => { add(e[4]); String(e[6] || "").split(/[,、]/).forEach(add); });
+  (snap.votes || []).forEach(v => add(v[1]));
+  (snap.board || []).forEach(r => { add(r[1]); try { const rx = JSON.parse(String(r[9] || "{}")); Object.keys(rx).forEach(k => Array.isArray(rx[k]) && rx[k].forEach(add)); } catch (e) {} });
+  const names = Object.keys(set), out = {};
   (snap.board || []).forEach(r => {
     const by = String(r[1]);
     if (by.indexOf("匿名:") !== 0) return;
