@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>謎クラ（仮）BOARDGAME Log</title>
+<title>NAZOCLA Portal</title>
 <meta name="robots" content="noindex">
 <script src="config.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
@@ -167,7 +167,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style></head><body>
-<header class="topbar"><div class="topbar-inner"><span class="logo">🎲</span><span class="brand">謎クラ（仮）BOARDGAME Log</span></div></header>
+<header class="topbar"><div class="topbar-inner"><span class="logo">🎲</span><span class="brand">NAZOCLA Portal</span></div></header>
 <main>
 <p id="st">読み込んでいます…</p>
 <section id="board"></section>
@@ -504,7 +504,8 @@ if(file&&file.size>8*1024*1024){status("画像をアップロードできませ�
 busy=true;status("追加しています…");lockUI("ゲームを追加しています…");try{await appendRow("games",[n,p.min,p.max,hide?"TRUE":"FALSE"]);
 if(file){status("画像をアップロードしています…");const r=await assetsC.upload(file);await dbc.doc("gameIcons/"+safeId(n)).set({name:n,iconId:r.id});}
 busy=false;unlockUI();close();await loadAll();if(cb)cb(n);}catch(e){busy=false;unlockUI();fail(e);}};}
-function renderMembers(box){const st=ratingsFor(""),me=curMemberName();
+function isAdminAcct(n){const l=String(n).toLowerCase();return l==="admin"||accounts.some(a=>String(a.u).toLowerCase()==="admin"&&a.m===n);}
+function renderMembers(box){const st=ratingsFor("").filter(s=>!isAdminAcct(s.name)),me=curMemberName();
 box.innerHTML='<div class="grid">'+st.map(s=>{const m=members.find(x=>x.name===s.name)||{};const hide=s.priv&&s.name!==me;return'<div class="card mcard clk" data-name="'+esc(s.name)+'">'+avatarHTML(s.name,"ic lg")+'<div><b>'+esc(s.name)+'</b><p>'+esc(m.note)+'</p><p>好きなゲーム: '+esc(m.fav||"未登録")+'</p>'+(RATING?'<p>総合レート '+(hide?"非公開":Math.round(s.r)+' ・ '+s.n+'戦'+s.w+'勝')+'</p>':"")+'</div></div>'}).join("")+'</div><p class="sub" style="color:var(--mute);font-size:.8rem">カードをタップすると詳しいプロフィールを見られます。新しいメンバーはアカウント登録(サインアップ)から追加されます。</p>';
 box.querySelectorAll(".mcard.clk").forEach(el=>el.onclick=()=>showProfile(el.dataset.name));}
 function memSeg(active){if(!RATING)return"";return'<div class="seg"><button type="button" data-go="mem" aria-pressed="'+(active==="mem")+'">👥 メンバー</button><button type="button" data-go="rank" aria-pressed="'+(active==="rank")+'">🏆 ランキング</button></div>';}

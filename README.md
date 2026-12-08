@@ -1,4 +1,4 @@
-# 謎クラ（仮）BOARDGAME Log
+# NAZOCLA Portal
 
 ボードゲーム部用のレーティング・戦績サイトです。画面は GitHub Pages、データは Google スプレッドシート(Google Apps Script 経由)に保存されます。
 
