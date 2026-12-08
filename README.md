@@ -39,5 +39,5 @@
 3. Apps Script の「プロジェクトの設定」→「スクリプト プロパティ」に追加
    - `GITHUB_PAT`: 手順2のトークン
    - `PUSH_TOKEN`: 手順1と同じ文字列
-4. Apps Script のエディタで関数 `authorizeNotify_` を1回実行し、外部通信を許可する
+4. Apps Script のエディタで関数 `authorizeNotify` を1回実行し、外部通信を許可する
 5. 各メンバーが マイページ →「通知をオンにする」(iPhone は先に「ホーム画面に追加」して、そのアイコンから開く)

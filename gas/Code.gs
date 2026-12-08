@@ -475,4 +475,4 @@ function notify_(title, body, excludeMember) {
   } catch (e) {}
 }
 // 初回だけ、Apps Script のエディタでこの関数を実行して外部通信の権限を許可する
-function authorizeNotify_() { UrlFetchApp.fetch("https://api.github.com/zen", { muteHttpExceptions: true }); }
+function authorizeNotify() { UrlFetchApp.fetch("https://api.github.com/zen", { muteHttpExceptions: true }); }
