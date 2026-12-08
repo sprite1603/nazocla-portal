@@ -3,7 +3,7 @@
 ボードゲーム部用のレーティング・戦績サイトです。画面は GitHub Pages、データは Google スプレッドシート(Google Apps Script 経由)に保存されます。
 
 - `index.html` / `config.js` … GitHub Pages で公開されるサイト本体
-- `Code.gs` … スプレッドシートに紐づける Apps Script (API)
+- `gas/Code.gs` … スプレッドシートに紐づける Apps Script (API)。`gas/` を変更して push すると GitHub Actions が自動でデプロイします
 
 ## セットアップ(最初の1回)
 

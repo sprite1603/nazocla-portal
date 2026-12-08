@@ -1,0 +1,27 @@
+name: Deploy Apps Script
+on:
+  push:
+    branches: [main]
+    paths: ["gas/**", ".github/workflows/deploy-gas.yml"]
+  workflow_dispatch:
+concurrency: deploy-gas
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: clasp の認証情報を設定
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: |
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          printf '{"scriptId":"%s","rootDir":"gas"}' "$SCRIPT_ID" > .clasp.json
+      - name: push してウェブアプリを再デプロイ
+        env:
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+        run: |
+          npx --yes @google/clasp@2 push -f
+          npx --yes @google/clasp@2 deploy -i "$DEPLOYMENT_ID" -d "GitHub ${GITHUB_SHA::7}"
