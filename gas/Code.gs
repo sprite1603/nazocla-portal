@@ -89,7 +89,7 @@ function doPost(e) {
     try { repairNames_(); } catch (err) {}
     let res;
     switch (b.action) {
-      case "data": { const a = verify_(b.u, b.passHash), s = snapshot_(); if (a) s.mine = mineOf_(s, a); return json_(s); }
+      case "data": { const a = verify_(b.u, b.passHash), s = snapshot_(); if (a) priv_(s, a); return json_(s); }
       case "login": { const a = verify_(b.u, b.passHash); return json_(a ? { ok: true, name: a.m } : { ok: false, error: "invalid_login" }); }
       case "signup": res = signup_(b); break;
       case "write": res = write_(b); break;
@@ -106,7 +106,7 @@ function doPost(e) {
       case "deleteEvent": res = deleteEvent_(b); break;
       default: return json_({ ok: false, error: "unknown_action" });
     }
-    if (res && res.ok) { CacheService.getScriptCache().remove("core"); if (!b.slim) { res.data = snapshot_(); const a2 = verify_(b.u, b.passHash); if (a2) res.data.mine = mineOf_(res.data, a2); } }
+    if (res && res.ok) { CacheService.getScriptCache().remove("core"); if (!b.slim) { res.data = snapshot_(); const a2 = verify_(b.u, b.passHash); if (a2) priv_(res.data, a2); } }
     return json_(res);
   } catch (err) {
     return json_({ ok: false, error: "server_error", message: String(err) });
@@ -301,6 +301,21 @@ function secret_() { const sp = PropertiesService.getScriptProperties(); let s =
 function anonTag_(name, id) {
   const raw = Utilities.computeHmacSha256Signature(String(name) + "|" + String(id), secret_());
   return "匿名:" + raw.map(x => ((x < 0 ? x + 256 : x).toString(16).padStart(2, "0"))).join("").slice(0, 16);
+}
+// ログイン中の人だけに付ける情報: 自分の匿名投稿のid、管理者には匿名投稿の投稿者
+function priv_(snap, acc) {
+  snap.mine = mineOf_(snap, acc);
+  if (isAdmin_(acc)) snap.anonBy = anonWho_(snap);
+}
+function anonWho_(snap) {
+  const names = memberRows_().map(m => m.name).concat(readAll_("accounts", 3).map(a => String(a[0] || "").trim())).filter(Boolean), out = {};
+  (snap.board || []).forEach(r => {
+    const by = String(r[1]);
+    if (by.indexOf("匿名:") !== 0) return;
+    const id = String(r[0]), hit = names.find(n => anonTag_(n, id) === by);
+    if (hit) out[id] = hit;
+  });
+  return out;
 }
 function mineOf_(snap, acc) { return (snap.board || []).filter(r => String(r[1]) === anonTag_(acc.m, r[0])).map(r => String(r[0])); }
 function isOwner_(by, id, acc) { by = String(by); return by === acc.m || by === anonTag_(acc.m, id); }
