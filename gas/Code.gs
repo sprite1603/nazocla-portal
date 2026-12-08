@@ -129,7 +129,7 @@ function allowedWrite_(p, acc, admin) {
   if (admin && (p.sheet === "matches")) return p.c2 <= 3;
   switch (p.sheet) {
     case "ratings": return p.c2 <= 5;
-    case "games": return p.c1 >= 2 && p.c2 <= 4 && (admin || p.c1 !== 4 && p.c2 <= 3);
+    case "games": return admin && p.c1 >= 2 && p.c2 <= 4;
     case "members": {
       const me = memberRows_().find(x => x.name === acc.m);
       return !!me && p.r1 === me.row && p.r2 === me.row && p.c2 <= 7 && !(p.c1 <= 6 && p.c2 >= 6);
