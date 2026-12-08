@@ -288,7 +288,7 @@ try{const qs2=await dbc.collection("gameIcons").get();
 qs2.docs.forEach(d=>{const v=d.data();if(!v||!v.name)return;gameIcons[v.name]={iconUrl:blobUrl(v.iconId)};});}catch(e){}
 try{const qs3=await dbc.collection("settings").get();
 qs3.docs.forEach(d=>{const v=d.data();if(!v||v.key!=="kFactor")return;const n=parseFloat(v.value);if(!isNaN(n)&&n>0)kFactor=n;});}catch(e){}}
-async function loadAll(force){try{if(force===true||(force&&force.type))SDdirty=true;await loadSheet();await loadProfiles();status(members.length+"人・"+matches.length+"戦を読み込みました");render();}catch(e){fail(e);}}
+async function loadAll(force){try{if(force===true||(force&&force.type))SDdirty=true;await loadSheet();await loadProfiles();status("");render();}catch(e){fail(e);}}
 // 総当たりのイロレーティング計算(1試合分)。gameKey=""は総合(全ゲーム合算)用のプール。
 function eloDelta(P){const d={};P.forEach(x=>d[x.n]=0);
 for(const a of P)for(const b of P){if(a===b)continue;const e=1/(1+Math.pow(10,(b.r-a.r)/400));const s=a.k<b.k?1:a.k===b.k?.5:0;d[a.n]+=kFactor/Math.max(1,P.length-1)*(s-e);}
