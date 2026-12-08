@@ -653,6 +653,20 @@ await apiPost("pushSub",Object.assign({sub:s.toJSON(),on:true,slim:true},authObj
 }catch(e){status("通知の設定ができませんでした"+(e&&e.code==="too_many"?"(登録できる端末は1人5台までです)":""),true);}
 busy=false;renderPushCard();};}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+// ホーム画面に追加したアプリ(スタンドアロン)では引っ張って更新が効かないので、自前で用意する
+(function(){if(!isStandalone())return;
+const ind=document.createElement("div");ind.setAttribute("aria-hidden","true");ind.style.cssText="position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translate(-50%,-60px);z-index:60;padding:6px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--ink);font-size:.8rem;opacity:0;pointer-events:none;transition:opacity .15s";document.body.appendChild(ind);
+let sy=0,pull=0,act=false,loading=false;
+const hide=()=>{ind.style.transition="transform .2s,opacity .2s";ind.style.opacity="0";ind.style.transform="translate(-50%,-60px)";};
+addEventListener("touchstart",e=>{act=false;pull=0;if(loading||busy||e.touches.length!==1||window.scrollY>0||document.querySelector(".ovl"))return;sy=e.touches[0].clientY;act=true;ind.style.transition="none";},{passive:true});
+addEventListener("touchmove",e=>{if(!act)return;const dy=e.touches[0].clientY-sy;if(dy<=0||window.scrollY>0){if(pull)hide();act=false;pull=0;return;}
+pull=Math.min(dy*.5,80);ind.textContent=pull>=60?"↻ 離すと更新":"↓ 引っ張って更新";ind.style.opacity=String(Math.min(pull/60,1));ind.style.transform="translate(-50%,"+(pull-40)+"px)";},{passive:true});
+addEventListener("touchend",async()=>{if(!act)return;act=false;
+if(pull>=60){loading=true;ind.textContent="更新中…";ind.style.transition="transform .2s";ind.style.transform="translate(-50%,10px)";
+try{await loadAll(true);}catch(e){}
+loading=false;}
+pull=0;hide();},{passive:true});
+addEventListener("touchcancel",()=>{act=false;pull=0;hide();},{passive:true});})();
 function renderMy(){const sec=$("#my");const cu=curUser();
 if(!cu){sec.innerHTML='<div class="card"><form id="lg"><label>ユーザー名<input name="u" required autocomplete="username"></label><label>パスワード<input name="p" type="password" required autocomplete="current-password"></label><button class="btn" type="submit">ログイン</button></form></div><h2>初めての方</h2><div class="card"><form id="su"><label>ユーザー名<input name="u" required></label><label>パスワード<input name="p" type="password" required></label><button class="btn sub" type="submit">アカウントを作成する</button></form></div>';
 $("#lg").onsubmit=async ev=>{ev.preventDefault();if(busy)return;const f=ev.target,u=f.u.value.trim(),p=f.p.value;
