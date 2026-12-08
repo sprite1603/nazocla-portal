@@ -56,16 +56,23 @@ function memberRows_() {
 }
 function isAdmin_(acc) { const m = memberRows_().find(x => x.name === acc.m); return !!(m && m.admin); }
 
+// 全データをまとめて返す。アイコン以外はスクリプトキャッシュに入れて読み込みを速くする(書き込みのたびに破棄)。
+function core_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get("core");
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  const core = {
+    members: readAll_("members", 7), matches: readAll_("matches", 3), games: readAll_("games", 4),
+    ratings: readAll_("ratings", 5), accounts: readAll_("accounts", 3).map(r => [r[0], "", r[2]]), // パスワードは返さない
+    events: readAll_("events", 6), board: readAll_("board", 10), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
+  };
+  try { const s = JSON.stringify(core); if (s.length < 90000) cache.put("core", s, 600); } catch (e) {}
+  return core;
+}
+function snapshot_() { const c = core_(); c.icons = readAll_("icons", 3); c.ok = true; return c; }
 function doGet(e) {
   const action = e && e.parameter && e.parameter.action;
   if (action !== "data") return json_({ ok: true, message: "謎クラ BOARDGAME Log API" });
-  const accounts = readAll_("accounts", 3).map(r => [r[0], "", r[2]]); // パスワードは返さない
-  return json_({
-    ok: true,
-    members: readAll_("members", 7), matches: readAll_("matches", 3), games: readAll_("games", 4),
-    ratings: readAll_("ratings", 5), accounts: accounts,
-    events: readAll_("events", 6), board: readAll_("board", 10), votes: readAll_("votes", 4), icons: readAll_("icons", 3), settings: readAll_("settings", 2)
-  });
+  return json_(snapshot_());
 }
 
 function doPost(e) {
@@ -74,23 +81,26 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(30000);
+    let res;
     switch (b.action) {
       case "login": { const a = verify_(b.u, b.passHash); return json_(a ? { ok: true, name: a.m } : { ok: false, error: "invalid_login" }); }
-      case "signup": return json_(signup_(b));
-      case "write": return json_(write_(b));
-      case "append": return json_(append_(b));
-      case "setDoc": return json_(setDoc_(b));
-      case "addPost": return json_(addPost_(b));
-      case "deletePost": return json_(deletePost_(b));
-      case "reactPost": return json_(reactPost_(b));
-      case "startPoll": return json_(startPoll_(b));
-      case "cancelPoll": return json_(cancelPoll_(b));
-      case "votePost": return json_(votePost_(b));
-      case "finalizePost": return json_(finalizePost_(b));
-      case "editEvent": return json_(editEvent_(b));
-      case "deleteEvent": return json_(deleteEvent_(b));
+      case "signup": res = signup_(b); break;
+      case "write": res = write_(b); break;
+      case "append": res = append_(b); break;
+      case "setDoc": res = setDoc_(b); break;
+      case "addPost": res = addPost_(b); break;
+      case "deletePost": res = deletePost_(b); break;
+      case "reactPost": res = reactPost_(b); break;
+      case "startPoll": res = startPoll_(b); break;
+      case "cancelPoll": res = cancelPoll_(b); break;
+      case "votePost": res = votePost_(b); break;
+      case "finalizePost": res = finalizePost_(b); break;
+      case "editEvent": res = editEvent_(b); break;
+      case "deleteEvent": res = deleteEvent_(b); break;
       default: return json_({ ok: false, error: "unknown_action" });
     }
+    if (res && res.ok) { CacheService.getScriptCache().remove("core"); res.data = snapshot_(); }
+    return json_(res);
   } catch (err) {
     return json_({ ok: false, error: "server_error", message: String(err) });
   } finally { lock.releaseLock(); }

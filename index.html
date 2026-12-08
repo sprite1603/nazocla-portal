@@ -210,16 +210,19 @@ return'<span class="'+cls+'" style="display:flex;align-items:center;justify-cont
 let SD=null,SDdirty=true,pend=[];
 function authObj(){const u=localStorage.getItem("bg_user"),p=localStorage.getItem("bg_ph");return u&&p?{u:u,passHash:p}:{};}
 async function sha256Hex(s){const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");}
+function cacheSave(){try{localStorage.setItem("bg_cache",JSON.stringify(SD));}catch(e){}}
 async function apiGet(){const r=await fetch(API_URL+"?action=data");const j=await r.json();if(!j||!j.ok)throw new Error("データを取得できませんでした");return j;}
+async function fetchSD(){SD=await apiGet();SDdirty=false;cacheSave();}
 async function apiPost(action,data){const r=await fetch(API_URL,{method:"POST",body:JSON.stringify(Object.assign({action:action},data||{}))});const j=await r.json();
-if(!j.ok){const e=new Error(j.message||j.error||"error");e.code=j.error;throw e;}return j;}
+if(!j.ok){const e=new Error(j.message||j.error||"error");e.code=j.error;throw e;}
+if(j.data&&!pend.length){SD=j.data;SDdirty=false;cacheSave();}return j;}
 async function flushW(){if(!pend.length)return;const ops=pend;pend=[];await apiPost("write",Object.assign({ops:ops},authObj()));SDdirty=true;}
-async function getRows(range){await flushW();if(SDdirty||!SD){SD=await apiGet();SDdirty=false;}
+async function getRows(range){await flushW();if(SDdirty||!SD){await fetchSD();}
 const m=/^([a-z]+)!([A-Z])(\d*)/.exec(range);const rows=(SD&&SD[m[1]])||[];return m[3]==="1"?[["header"]].concat(rows):rows;}
 // ratings への書き込みはまとめて送る(次の読み込み時に一括送信)。それ以外は即時に送る。
 async function writeRange(range,values){if(/^ratings!/.test(range)){pend.push({range:range,values:values});SDdirty=true;return;}
-await flushW();await apiPost("write",Object.assign({ops:[{range:range,values:values}]},authObj()));SDdirty=true;}
-async function appendRow(sheet,cols){await flushW();await apiPost("append",Object.assign({sheet:sheet,cols:cols},authObj()));SDdirty=true;}
+await flushW();await apiPost("write",Object.assign({ops:[{range:range,values:values}]},authObj()));}
+async function appendRow(sheet,cols){await flushW();await apiPost("append",Object.assign({sheet:sheet,cols:cols},authObj()));}
 function isQuotaErr(e){return false;}
 function blobUrl(id){return id?(String(id).indexOf("data:")===0?id:"/_blob/"+id):null;}
 function readImageResized(file,maxDim,quality){return new Promise((resolve,reject)=>{const img=new Image();const url=URL.createObjectURL(file);
@@ -228,13 +231,13 @@ const cv=document.createElement("canvas");cv.width=w;cv.height=h;const ctx=cv.ge
 URL.revokeObjectURL(url);resolve(cv.toDataURL("image/jpeg",quality));};
 img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("画像を読み込めませんでした"));};img.src=url;});}
 assetsC={upload:async f=>({id:await readImageResized(f,192,0.85)})};
-dbc={collection:n=>({get:async()=>{await flushW();if(SDdirty||!SD){SD=await apiGet();SDdirty=false;}
+dbc={collection:n=>({get:async()=>{await flushW();if(SDdirty||!SD){await fetchSD();}
 const ic=SD.icons||[];const rows=n==="profiles"?ic.filter(r=>r[0]==="member"):n==="gameIcons"?ic.filter(r=>r[0]==="game"):n==="settings"?(SD.settings||[]):[];
 return{docs:rows.map(r=>({data:()=>n==="settings"?{key:r[0],value:r[1]}:{name:r[1],iconId:r[2]}}))};}}),
-doc:path=>({set:async v=>{await flushW();await apiPost("setDoc",Object.assign({coll:path.split("/")[0],name:v.name||v.key,value:v.iconId!==undefined?v.iconId:v.value},authObj()));SDdirty=true;}})};
+doc:path=>({set:async v=>{await flushW();await apiPost("setDoc",Object.assign({coll:path.split("/")[0],name:v.name||v.key,value:v.iconId!==undefined?v.iconId:v.value},authObj()));}})};
 function parseRes(s){return String(s).split(/[,、]/).map(x=>{const p=x.trim().split(/[:：]/);return{n:(p[0]||"").trim(),k:parseInt(p[1],10)}}).filter(x=>x.n&&!isNaN(x.k));}
 let ratings=[],ratingsIdx=new Map(),ratingsNextRow=2;
-async function loadSheet(){status("読み込んでいます…");SDdirty=true;
+async function loadSheet(){
 const m=await getRows("members!A2:G"),h=await getRows("matches!A2:C"),a=await getRows("accounts!A2:C"),g=await getRows("games!A2:D"),rr=await getRows("ratings!A2:E");
 accounts=a.filter(r=>r[0]).map((r,i)=>({u:String(r[0]).trim(),p:String(r[1]||""),m:String(r[2]||"").trim(),row:i+2}));
 members=m.filter(r=>r[0]).map((r,i)=>({name:String(r[0]).trim(),note:r[1]||"",fav:r[2]||"",priv:String(r[3]||"").trim().toUpperCase()==="TRUE",owned:String(r[4]||"").split(/[,、]/).map(x=>x.trim()).filter(Boolean),admin:String(r[5]||"").trim().toUpperCase()==="TRUE",hideG:String(r[6]||"").split(/[,、]/).map(x=>x.trim()).filter(Boolean),row:i+2}));
@@ -269,7 +272,7 @@ try{const qs2=await dbc.collection("gameIcons").get();
 qs2.docs.forEach(d=>{const v=d.data();if(!v||!v.name)return;gameIcons[v.name]={iconUrl:blobUrl(v.iconId)};});}catch(e){}
 try{const qs3=await dbc.collection("settings").get();
 qs3.docs.forEach(d=>{const v=d.data();if(!v||v.key!=="kFactor")return;const n=parseFloat(v.value);if(!isNaN(n)&&n>0)kFactor=n;});}catch(e){}}
-async function loadAll(){try{await loadSheet();await loadProfiles();status(members.length+"人・"+matches.length+"戦を読み込みました");render();}catch(e){fail(e);}}
+async function loadAll(force){try{if(force===true||(force&&force.type))SDdirty=true;await loadSheet();await loadProfiles();status(members.length+"人・"+matches.length+"戦を読み込みました");render();}catch(e){fail(e);}}
 // 総当たりのイロレーティング計算(1試合分)。gameKey=""は総合(全ゲーム合算)用のプール。
 function eloDelta(P){const d={};P.forEach(x=>d[x.n]=0);
 for(const a of P)for(const b of P){if(a===b)continue;const e=1/(1+Math.pow(10,(b.r-a.r)/400));const s=a.k<b.k?1:a.k===b.k?.5:0;d[a.n]+=kFactor/Math.max(1,P.length-1)*(s-e);}
@@ -632,6 +635,9 @@ function showTab(t){const nt=(t==="log"||t==="rank")?"mem":t;document.querySelec
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 render();
 (async()=>{if(!API_URL){status("config.js の apiUrl が未設定です。README の手順で Apps Script のURLを設定してください。",true);return;}
-await loadAll();openFromHash();
+let cached=null;try{cached=JSON.parse(localStorage.getItem("bg_cache")||"null");}catch(e){cached=null;}
+if(cached&&cached.members){SD=cached;SDdirty=false;try{await loadSheet();await loadProfiles();render();status("最新の情報を確認しています…");openFromHash();}catch(e){SD=null;SDdirty=true;}}
+status("読み込んでいます…");
+await loadAll(true);openFromHash();
 window.addEventListener("hashchange",openFromHash);})();
 </script></body></html>
