@@ -643,7 +643,7 @@ status("アイコンをアップロードしています…");try{const r=await 
 sec.querySelectorAll(".pchip.clk").forEach(el=>el.onclick=()=>showGamePage(el.dataset.game));
 if($("#editRatePub"))$("#editRatePub").onclick=()=>showRatePublicPopup(m);
 if($("#editOwned"))$("#editOwned").onclick=()=>showOwnedGamesPopup(myName,m,owned);
-$("#pf").onsubmit=async ev=>{ev.preventDefault();if(busy||!m.row)return;const newName=ev.target.dn.value.trim(),note=ev.target.t.value.trim(),fav=ev.target.f.value.trim(),priv=ev.target.priv.checked;
+$("#pf").onsubmit=async ev=>{ev.preventDefault();if(busy||!m.row)return;const newName=ev.target.dn.value.trim(),note=ev.target.t.value.trim(),fav=ev.target.f.value.trim(),priv=ev.target.priv?ev.target.priv.checked:!!m.priv;
 const ownedList=owned;
 if(!newName){status("表示名を入力してください",true);return;}
 if(newName!==myName&&members.some(x=>x.name===newName)){status("その表示名はすでに使われています",true);return;}
