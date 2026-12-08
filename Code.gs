@@ -4,7 +4,7 @@
  * セットアップ手順は README.md を参照してください。
  */
 const TZ = Session.getScriptTimeZone();
-const COLS = { members: 7, matches: 3, games: 4, ratings: 5, accounts: 3 };
+const COLS = { members: 7, matches: 3, games: 4, ratings: 5, accounts: 3, events: 6 };
 
 function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
 function sheet_(name, header) {
@@ -18,7 +18,7 @@ function cell_(v) {
   return v;
 }
 function readAll_(name, width) {
-  const sh = sheet_(name, name === "icons" ? ["type", "name", "dataUrl"] : name === "settings" ? ["key", "value"] : null);
+  const sh = sheet_(name, name === "events" ? ["date", "title", "time", "place", "by", "game"] : name === "icons" ? ["type", "name", "dataUrl"] : name === "settings" ? ["key", "value"] : null);
   const lastRow = sh.getLastRow();
   if (lastRow < 2) return [];
   return sh.getRange(2, 1, lastRow - 1, width || Math.max(1, sh.getLastColumn())).getValues().map(r => r.map(cell_));
@@ -62,7 +62,7 @@ function doGet(e) {
     ok: true,
     members: readAll_("members", 7), matches: readAll_("matches", 3), games: readAll_("games", 4),
     ratings: readAll_("ratings", 5), accounts: accounts,
-    icons: readAll_("icons", 3), settings: readAll_("settings", 2)
+    events: readAll_("events", 6), icons: readAll_("icons", 3), settings: readAll_("settings", 2)
   });
 }
 
@@ -78,6 +78,8 @@ function doPost(e) {
       case "write": return json_(write_(b));
       case "append": return json_(append_(b));
       case "setDoc": return json_(setDoc_(b));
+      case "editEvent": return json_(editEvent_(b));
+      case "deleteEvent": return json_(deleteEvent_(b));
       default: return json_({ ok: false, error: "unknown_action" });
     }
   } catch (err) {
@@ -136,12 +138,14 @@ function write_(b) {
 function append_(b) {
   const acc = verify_(b.u, b.passHash);
   if (!acc) return { ok: false, error: "auth", message: "auth:" + WHY };
-  if (b.sheet !== "matches" && b.sheet !== "games") return { ok: false, error: "forbidden" };
+  if (b.sheet !== "matches" && b.sheet !== "games" && b.sheet !== "events") return { ok: false, error: "forbidden" };
   const cols = Array.isArray(b.cols) ? b.cols.slice(0, COLS[b.sheet]).map(x => (typeof x === "string" && /^[=+\-@]/.test(x) ? "'" + x : x)) : [];
   if (!cols.length || !cols[0]) return { ok: false, error: "invalid" };
-  const sh = sheet_(b.sheet), last = sh.getLastRow();
+  if (b.sheet === "events") { cols[0] = String(cols[0] || ""); while (cols.length < 6) cols.push(""); cols[4] = acc.m; if (!/^\d{4}-\d{2}-\d{2}$/.test(cols[0]) || !cols[1]) return { ok: false, error: "invalid" }; }
+  const sh = sheet_(b.sheet, b.sheet === "events" ? ["date", "title", "time", "place", "by", "game"] : null), last = sh.getLastRow();
   let n = 1;
   if (last >= 1) { const a = sh.getRange(1, 1, last, 1).getValues(); for (let i = a.length - 1; i >= 0; i--) if (String(a[i][0]) !== "") { n = i + 2; break; } }
+  if (b.sheet === "events") sh.getRange(n, 1, 1, 6).setNumberFormat("@");
   sh.getRange(n, 1, 1, cols.length).setValues([cols]);
   return { ok: true, row: n };
 }
@@ -168,4 +172,34 @@ function setDoc_(b) {
     sh.appendRow([name, parseFloat(value)]); return { ok: true };
   }
   return { ok: false, error: "invalid" };
+}
+
+// ---- 予定(カレンダー) ----
+function eventOwnerCheck_(b, acc) {
+  const sh = sheet_("events", ["date", "title", "time", "place", "by", "game"]), row = parseInt(b.row, 10);
+  if (!(row >= 2) || row > sh.getLastRow()) return { err: "not_found" };
+  const cur = sh.getRange(row, 1, 1, 6).getValues()[0].map(cell_);
+  if (String(cur[0]) !== String(b.date0) || String(cur[1]) !== String(b.title0)) return { err: "stale" };
+  if (String(cur[4]) !== acc.m && !isAdmin_(acc)) return { err: "forbidden" };
+  return { sh: sh, row: row, by: String(cur[4]) };
+}
+function clean_(x) { x = String(x == null ? "" : x).slice(0, 200); return /^[=+\-@]/.test(x) ? "'" + x : x; }
+function editEvent_(b) {
+  const acc = verify_(b.u, b.passHash);
+  if (!acc) return { ok: false, error: "auth", message: "auth:" + WHY };
+  const c = eventOwnerCheck_(b, acc);
+  if (c.err) return { ok: false, error: c.err };
+  const date = String(b.date || ""), title = clean_(b.title);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !title) return { ok: false, error: "invalid" };
+  c.sh.getRange(c.row, 1, 1, 6).setNumberFormat("@");
+  c.sh.getRange(c.row, 1, 1, 6).setValues([[date, title, clean_(b.time), clean_(b.place), c.by, clean_(b.game)]]);
+  return { ok: true };
+}
+function deleteEvent_(b) {
+  const acc = verify_(b.u, b.passHash);
+  if (!acc) return { ok: false, error: "auth", message: "auth:" + WHY };
+  const c = eventOwnerCheck_(b, acc);
+  if (c.err) return { ok: false, error: c.err };
+  c.sh.deleteRow(c.row);
+  return { ok: true };
 }

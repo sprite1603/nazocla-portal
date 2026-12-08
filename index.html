@@ -48,6 +48,19 @@ h2{font-family:"Zen Kaku Gothic New",sans-serif;font-size:1rem;font-weight:700;m
 .tabbar button.fab .tl{color:var(--acc);font-size:.66rem}
 .tabbar button.fab[aria-selected=true] .ti{background:var(--card2);box-shadow:0 8px 20px rgba(0,0,0,.4),0 0 0 4px var(--bg)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:6px;margin-bottom:12px}
+.seg button{flex:1;padding:8px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-weight:700;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calhead .btn{width:40px;padding:4px 0;font-size:1.2rem;line-height:1.2}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cw{text-align:center;font-size:.72rem;color:var(--mute);padding:2px 0}
+.cw.sun,.cd.sun{color:#f2596b}.cw.sat,.cd.sat{color:#6aa8ff}
+.cd{position:relative;aspect-ratio:1/1;min-width:0;border-radius:10px;border:1px solid transparent;background:var(--card);color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.cd.empty{background:none;cursor:default;aspect-ratio:auto;height:0;border:0}
+.cd.today{border-color:var(--acc)}
+.cd.sel{background:var(--acc);color:var(--onacc)}
+.cd .dot{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);min-width:6px;height:6px;border-radius:99px;background:var(--rise);font-style:normal;font-size:.55rem;line-height:6px;color:transparent}
 .stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
 .stat{border-radius:12px;padding:12px 10px;text-align:center;border:1px solid var(--line)}
 .stat .n{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900;font-size:1.35rem;font-variant-numeric:tabular-nums}
@@ -158,10 +171,10 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 <section id="mem" hidden></section>
 <section id="my" hidden></section>
 </main>
-<nav role="tablist" class="tabbar"><button role="tab" data-t="rank" aria-selected="true"><span class="ti">🏆</span><span class="tl">ランキング</span></button><button role="tab" data-t="games" aria-selected="false"><span class="ti">🎲</span><span class="tl">ゲーム</span></button><button role="tab" data-t="log" aria-selected="false" class="fab"><span class="ti">✏️</span><span class="tl">戦績登録</span></button><button role="tab" data-t="mem" aria-selected="false"><span class="ti">👥</span><span class="tl">メンバー</span></button><button role="tab" data-t="my" aria-selected="false"><span class="ti">👤</span><span class="tl">マイページ</span></button></nav>
+<nav role="tablist" class="tabbar"><button role="tab" data-t="rank" aria-selected="true"><span class="ti">🏆</span><span class="tl">ランキング</span></button><button role="tab" data-t="games" aria-selected="false"><span class="ti">🎲</span><span class="tl">ゲーム</span></button><button role="tab" data-t="log" aria-selected="false" class="fab"><span class="ti">✏️</span><span class="tl">戦績登録</span></button><button role="tab" data-t="mem" aria-selected="false"><span class="ti">👥</span><span class="tl">みんな</span></button><button role="tab" data-t="my" aria-selected="false"><span class="ti">👤</span><span class="tl">マイページ</span></button></nav>
 <script>
 const API_URL=(window.APP_CONFIG&&window.APP_CONFIG.apiUrl)||"";
-let dbc=null,assetsC=null,members=[],matches=[],accounts=[],games=[],gameMeta={},busy=false;
+let events=[],calMonth=null,calSel="",memView="cal",dbc=null,assetsC=null,members=[],matches=[],accounts=[],games=[],gameMeta={},busy=false;
 let profiles={}; // profiles: memberName -> {iconUrl}
 let gameIcons={}; // gameIcons: gameName -> {iconUrl}
 function curUser(){return localStorage.getItem("bg_user")||null;}
@@ -223,6 +236,7 @@ members=m.filter(r=>r[0]).map((r,i)=>({name:String(r[0]).trim(),note:r[1]||"",fa
 matches=h.map((r,i)=>({date:r[0]||"",game:r[1]||"",res:parseRes(r[2]||""),row:i+2})).filter(x=>x.res.length&&x.game);
 games=g.filter(r=>r[0]).map(r=>String(r[0]).trim());
 gameMeta={};g.forEach((r,i)=>{if(!r[0])return;const mn=parseInt(r[1],10),mx=parseInt(r[2],10);gameMeta[String(r[0]).trim()]={min:isNaN(mn)?0:mn,max:isNaN(mx)?(isNaN(mn)?0:mn):mx,hide:String(r[3]||"").trim().toUpperCase()==="TRUE",row:i+2};});
+events=(SD&&SD.events||[]).map((r,i)=>({date:String(r[0]||""),title:String(r[1]||""),time:String(r[2]||""),place:String(r[3]||""),by:String(r[4]||""),game:String(r[5]||""),row:i+2})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&x.title);
 ratings=rr.filter(r=>r[0]).map((r,i)=>({m:String(r[0]).trim(),g:String(r[1]||"").trim(),r:parseFloat(r[2])||1500,n:parseInt(r[3],10)||0,w:parseInt(r[4],10)||0,row:i+2}));
 ratingsIdx=new Map(ratings.map(e=>[e.m+"|"+e.g,e]));ratingsNextRow=ratings.length+2;}
 // ゲームごとの設定(games シートの B=最小人数, C=最大人数, D=レート非表示フラグ)
@@ -460,9 +474,49 @@ if(file&&file.size>8*1024*1024){status("画像をアップロードできませ�
 busy=true;status("追加しています…");lockUI("ゲームを追加しています…");try{await appendRow("games",[n,p.min,p.max,hide?"TRUE":"FALSE"]);
 if(file){status("画像をアップロードしています…");const r=await assetsC.upload(file);await dbc.doc("gameIcons/"+safeId(n)).set({name:n,iconId:r.id});}
 busy=false;unlockUI();close();await loadAll();}catch(e){busy=false;unlockUI();fail(e);}};}
-function renderMem(){const st=ratingsFor(""),me=curMemberName();
-$("#mem").innerHTML='<div class="grid">'+st.map(s=>{const m=members.find(x=>x.name===s.name)||{};const hide=s.priv&&s.name!==me;return'<div class="card mcard clk" data-name="'+esc(s.name)+'">'+avatarHTML(s.name,"ic lg")+'<div><b>'+esc(s.name)+'</b><p>'+esc(m.note)+'</p><p>好きなゲーム: '+esc(m.fav||"未登録")+'</p><p>総合レート '+(hide?"非公開":Math.round(s.r)+' ・ '+s.n+'戦'+s.w+'勝')+'</p></div></div>'}).join("")+'</div><p class="sub" style="color:var(--mute);font-size:.8rem">ゲームごとのレートは「ランキング」タブから確認できます。カードをタップすると詳しいプロフィールを見られます。新しいメンバーはアカウント登録(サインアップ)から追加されます。</p>';
-$("#mem").querySelectorAll(".mcard.clk").forEach(el=>el.onclick=()=>showProfile(el.dataset.name));}
+function renderMembers(box){const st=ratingsFor(""),me=curMemberName();
+box.innerHTML='<div class="grid">'+st.map(s=>{const m=members.find(x=>x.name===s.name)||{};const hide=s.priv&&s.name!==me;return'<div class="card mcard clk" data-name="'+esc(s.name)+'">'+avatarHTML(s.name,"ic lg")+'<div><b>'+esc(s.name)+'</b><p>'+esc(m.note)+'</p><p>好きなゲーム: '+esc(m.fav||"未登録")+'</p><p>総合レート '+(hide?"非公開":Math.round(s.r)+' ・ '+s.n+'戦'+s.w+'勝')+'</p></div></div>'}).join("")+'</div><p class="sub" style="color:var(--mute);font-size:.8rem">ゲームごとのレートは「ランキング」タブから確認できます。カードをタップすると詳しいプロフィールを見られます。新しいメンバーはアカウント登録(サインアップ)から追加されます。</p>';
+box.querySelectorAll(".mcard.clk").forEach(el=>el.onclick=()=>showProfile(el.dataset.name));}
+function renderMem(){const sec=$("#mem");
+sec.innerHTML='<div class="seg"><button type="button" data-v="cal" aria-pressed="'+(memView==="cal")+'">📅 予定</button><button type="button" data-v="mem" aria-pressed="'+(memView==="mem")+'">👥 メンバー</button></div><div id="memBody"></div>';
+sec.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{memView=b.dataset.v;renderMem();});
+if(memView==="mem")renderMembers($("#memBody"));else renderCal($("#memBody"));}
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function evCard(e,me){const mine=me&&(e.by===me||isAdmin());
+return'<div class="card" style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div style="min-width:0"><b>'+(e.time?esc(e.time)+' ':'')+esc(e.title)+'</b>'+(e.game?'<p style="margin:2px 0">🎲 '+esc(e.game)+'</p>':'')+(e.place?'<p style="margin:2px 0">📍 '+esc(e.place)+'</p>':'')+'<p style="margin:2px 0;font-size:.78rem">登録: '+esc(e.by)+'</p></div>'+(mine?'<button type="button" class="btn sub evedit" data-row="'+e.row+'" style="flex-shrink:0;padding:6px 10px;font-size:.78rem">編集</button>':'')+'</div></div>';}
+function renderCal(box){const me=curMemberName(),today=ymd(new Date());
+if(!calMonth){const t=new Date();calMonth=new Date(t.getFullYear(),t.getMonth(),1);}
+if(!calSel)calSel=today;
+const y=calMonth.getFullYear(),mo=calMonth.getMonth(),first=new Date(y,mo,1).getDay(),dim=new Date(y,mo+1,0).getDate();
+const cnt={};events.forEach(e=>{cnt[e.date]=(cnt[e.date]||0)+1;});
+let cells="";for(let i=0;i<first;i++)cells+='<span class="cd empty"></span>';
+for(let d=1;d<=dim;d++){const k=y+"-"+String(mo+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),dow=(first+d-1)%7;
+cells+='<button type="button" class="cd'+(k===today?" today":"")+(k===calSel?" sel":"")+(dow===0?" sun":dow===6?" sat":"")+'" data-d="'+k+'"><span>'+d+'</span>'+(cnt[k]?'<i class="dot">'+(cnt[k]>1?cnt[k]:"")+'</i>':'')+'</button>';}
+const dayEv=events.filter(e=>e.date===calSel).sort((a,b)=>a.time.localeCompare(b.time));
+const up=events.filter(e=>e.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,5);
+const wd="日月火水木金土"[new Date(calSel+"T00:00:00").getDay()];
+box.innerHTML='<div class="calhead"><button type="button" class="btn sub" id="cprev" aria-label="前の月">‹</button><b>'+y+'年'+(mo+1)+'月</b><button type="button" class="btn sub" id="cnext" aria-label="次の月">›</button></div><div class="calgrid"><span class="cw sun">日</span><span class="cw">月</span><span class="cw">火</span><span class="cw">水</span><span class="cw">木</span><span class="cw">金</span><span class="cw sat">土</span>'+cells+'</div>'
++'<div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px"><h2 style="margin:0">'+esc(calSel.replace(/-/g,"/"))+'('+wd+')の予定</h2><button type="button" class="btn" id="evadd" style="padding:6px 12px;font-size:.85rem">＋ 追加</button></div>'
++(dayEv.length?dayEv.map(e=>evCard(e,me)).join(""):'<p class="empty" style="padding:8px 0">この日の予定はありません。</p>')
++'<h2>これからの予定</h2>'+(up.length?up.map(e=>'<div class="card clk upev" data-d="'+e.date+'" style="margin-bottom:6px;padding:10px 14px"><b>'+esc(e.date.slice(5).replace("-","/"))+' '+(e.time?esc(e.time)+' ':'')+esc(e.title)+'</b>'+(e.place?'<p style="margin:2px 0;font-size:.8rem">📍 '+esc(e.place)+'</p>':'')+'</div>').join(""):'<p class="empty" style="padding:8px 0">今後の予定はまだありません。</p>');
+const go=n=>{calMonth=new Date(y,mo+n,1);renderCal(box);};
+$("#cprev").onclick=()=>go(-1);$("#cnext").onclick=()=>go(1);
+box.querySelectorAll(".cd[data-d]").forEach(b=>b.onclick=()=>{calSel=b.dataset.d;renderCal(box);});
+box.querySelectorAll(".upev").forEach(b=>b.onclick=()=>{calSel=b.dataset.d;const d=new Date(calSel+"T00:00:00");calMonth=new Date(d.getFullYear(),d.getMonth(),1);renderCal(box);});
+box.querySelectorAll(".evedit").forEach(b=>b.onclick=()=>{const e=events.find(x=>x.row===+b.dataset.row);if(e)showEventPopup(e);});
+$("#evadd").onclick=()=>{if(!me){status("予定を追加するには、マイページからログインしてください",true);return;}showEventPopup(null);};}
+function showEventPopup(ev){const isNew=!ev,ovl=document.createElement("div");ovl.className="ovl";
+const gopts='<option value="">(なし)</option>'+games.map(g=>'<option value="'+esc(g)+'"'+(ev&&ev.game===g?" selected":"")+'>'+esc(g)+'</option>').join("");
+ovl.innerHTML='<div class="pop" role="dialog" aria-label="'+(isNew?"予定を追加":"予定を編集")+'"><h3>'+(isNew?"予定を追加":"予定を編集")+'</h3><form id="evf"><label>日付<input type="date" name="d" value="'+esc(ev?ev.date:calSel)+'" required></label><label>タイトル<input name="t" maxlength="60" value="'+esc(ev?ev.title:"")+'" placeholder="例: ボドゲ会" required></label><label>時間(任意)<input type="time" name="tm" value="'+esc(ev?ev.time:"")+'"></label><label>場所・メモ(任意)<input name="pl" maxlength="100" value="'+esc(ev?ev.place:"")+'"></label><label>遊ぶゲーム(任意)<select name="g">'+gopts+'</select></label><button class="btn" type="submit">'+(isNew?"追加する":"保存する")+'</button>'+(isNew?'':'<button type="button" class="btn sub danger" id="evdel" style="margin-top:8px;width:100%">この予定を削除する</button>')+'<button type="button" class="btn sub pclose" style="margin-top:8px;width:100%">キャンセル</button></form></div>';
+document.body.appendChild(ovl);const close=()=>ovl.remove();
+ovl.querySelector(".pclose").onclick=close;ovl.onclick=e=>{if(e.target===ovl)close();};
+const run=async(fn,msg)=>{if(busy)return;busy=true;status("保存しています…");lockUI("保存しています…");
+try{await fn();busy=false;unlockUI();close();await loadAll();doneMsg(msg);}catch(e){busy=false;unlockUI();if(e&&e.code==="stale"||e&&e.code==="not_found"){close();await loadAll();status("予定が更新されていたため、最新の状態に切り替えました。もう一度操作してください",true);}else fail(e);}};
+ovl.querySelector("#evf").onsubmit=e=>{e.preventDefault();const f=e.target,d=f.d.value,t=f.t.value.trim();if(!d||!t)return;calSel=d;
+if(isNew)run(()=>appendRow("events",[d,t,f.tm.value,f.pl.value.trim(),"",f.g.value]),"予定を追加しました");
+else run(()=>apiPost("editEvent",Object.assign({row:ev.row,date0:ev.date,title0:ev.title,date:d,title:t,time:f.tm.value,place:f.pl.value.trim(),game:f.g.value},authObj())),"予定を保存しました");};
+if(!isNew){let c=false;ovl.querySelector("#evdel").onclick=e=>{if(!c){c=true;e.target.textContent="本当に削除しますか？もう一度押すと削除します";return;}
+run(()=>apiPost("deleteEvent",Object.assign({row:ev.row,date0:ev.date,title0:ev.title},authObj())),"予定を削除しました");};}}
 function renderMy(){const sec=$("#my");const cu=curUser();
 if(!cu){sec.innerHTML='<div class="card"><form id="lg"><label>ユーザー名<input name="u" required autocomplete="username"></label><label>パスワード<input name="p" type="password" required autocomplete="current-password"></label><button class="btn" type="submit">ログイン</button></form></div><h2>初めての方</h2><div class="card"><form id="su"><label>ユーザー名<input name="u" required></label><label>パスワード<input name="p" type="password" required></label><button class="btn sub" type="submit">アカウントを作成する</button></form></div>';
 $("#lg").onsubmit=async ev=>{ev.preventDefault();if(busy)return;const f=ev.target,u=f.u.value.trim(),p=f.p.value;
