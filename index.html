@@ -167,17 +167,18 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 <header class="topbar"><div class="topbar-inner"><span class="logo">🎲</span><span class="brand">謎クラ（仮）BOARDGAME Log</span></div></header>
 <main>
 <p id="st">読み込んでいます…</p>
-<section id="rank"></section>
+<section id="board"></section>
+<section id="rank" hidden></section>
 <section id="log" hidden></section>
 <section id="games" hidden></section>
 <section id="cal" hidden></section>
 <section id="mem" hidden></section>
 <section id="my" hidden></section>
 </main>
-<nav role="tablist" class="tabbar"><button role="tab" data-t="rank" aria-selected="true"><span class="ti">🏆</span><span class="tl">ランキング</span></button><button role="tab" data-t="games" aria-selected="false"><span class="ti">🎲</span><span class="tl">ゲーム</span></button><button role="tab" data-t="cal" aria-selected="false" class="fab"><span class="ti">📅</span><span class="tl">予定</span></button><button role="tab" data-t="mem" aria-selected="false"><span class="ti">👥</span><span class="tl">みんな</span></button><button role="tab" data-t="my" aria-selected="false"><span class="ti">👤</span><span class="tl">マイページ</span></button></nav>
+<nav role="tablist" class="tabbar"><button role="tab" data-t="board" aria-selected="true"><span class="ti">💬</span><span class="tl">掲示板</span></button><button role="tab" data-t="games" aria-selected="false"><span class="ti">🗃️</span><span class="tl">データベース</span></button><button role="tab" data-t="cal" aria-selected="false" class="fab"><span class="ti">📅</span><span class="tl">予定</span></button><button role="tab" data-t="mem" aria-selected="false"><span class="ti">👥</span><span class="tl">メンバー</span></button><button role="tab" data-t="my" aria-selected="false"><span class="ti">👤</span><span class="tl">マイページ</span></button></nav>
 <script>
 const API_URL=(window.APP_CONFIG&&window.APP_CONFIG.apiUrl)||"";
-let events=[],board=[],votes=[],calMonth=null,calSel="",memView="board",dbc=null,assetsC=null,members=[],matches=[],accounts=[],games=[],gameMeta={},busy=false;
+let events=[],board=[],votes=[],calMonth=null,calSel="",dbc=null,assetsC=null,members=[],matches=[],accounts=[],games=[],gameMeta={},busy=false;
 let profiles={}; // profiles: memberName -> {iconUrl}
 let gameIcons={}; // gameIcons: gameName -> {iconUrl}
 function curUser(){return localStorage.getItem("bg_user")||null;}
@@ -421,13 +422,14 @@ if(idx>=0&&idx<rows.length)rows.splice(idx,1);
 const toWrite=rows.concat([["","",""]]);
 await writeRange("matches!A2:C"+(1+toWrite.length),toWrite);
 busy=false;unlockUI();close();status("記録を削除しました。レートを再計算しています…");await recomputeAll();}catch(e){busy=false;unlockUI();fail(e);}};}
-function render(){renderRank();renderLog();renderGames();renderCalTab();renderMem();renderMy();}
+function render(){renderBoardTab();renderRank();renderLog();renderGames();renderCalTab();renderMem();renderMy();}
 function renderRank(){if(rankGame&&!rankGames().includes(rankGame))rankGame="";const st=ratingsFor(rankGame),me=curMemberName();
 const gsel='<select id="rgsel" aria-label="ゲームを選択"><option value=""'+(rankGame===""?" selected":"")+'>総合(全ゲーム合算)</option>'+rankGames().map(g=>'<option value="'+esc(g)+'"'+(g===rankGame?" selected":"")+'>'+esc(g+rateTag(g))+'</option>').join("")+'</select>';
 const stats3='<div class="stats3"><div class="stat s1"><div class="n">'+members.length+'</div><div class="l">メンバー</div></div><div class="stat s2"><div class="n">'+matches.length+'</div><div class="l">対戦数</div></div><div class="stat s3"><div class="n">'+games.length+'</div><div class="l">ゲーム</div></div></div>';
-$("#rank").innerHTML='<button type="button" class="btn" id="goLog" style="width:100%;margin-bottom:12px">✏️ 戦績を登録する</button>'+stats3+'<div class="tools" style="justify-content:space-between;align-items:center">'+gsel+'<button class="btn sub" id="rf">更新</button></div>'+(st.length?st.map((s,i)=>{const hide=s.priv&&s.name!==me;return'<div class="row clk" data-name="'+esc(s.name)+'"><span class="pos">'+(i+1)+'</span>'+avatarHTML(s.name)+'<span class="nm"><b>'+esc(s.name)+'</b><div class="sub">'+s.n+'戦 '+s.w+'勝(勝率 '+(s.n?Math.round(s.w/s.n*100):0)+'%)</div></span><span class="rt"'+(hide?' style="color:var(--mute);font-size:.85rem;font-weight:400"':'')+'>'+(hide?"非公開":Math.round(s.r))+'</span></div>';}).join(""):'<p class="empty">まだ記録がありません。「戦績登録」から最初の対戦を記録しましょう。</p>')+'<p class="sub" style="color:var(--mute);font-size:.8rem">'+(rankGame?"「"+esc(rankGame)+"」の対戦記録だけで計算しています":"すべてのゲームの対戦記録をまとめて計算しています")+'(初期値1500)。現在のレートは対戦を記録するたびにその場で更新されます。</p>'+(isAdmin()?'<div class="card" style="margin-top:8px"><label style="font-size:.85rem;color:var(--mute)">レートの変動係数(K値)<input type="number" id="kfInput" min="1" step="1" value="'+kFactor+'" style="margin-top:4px"></label><p class="sub" style="color:var(--mute);font-size:.72rem;margin:4px 0 0">値を大きくすると1回の対戦での変動が大きくなります。保存しても過去の記録にはすぐ反映されません。反映するには下の「再計算」を実行してください。</p><button class="btn sub" id="kfSave" style="margin-top:8px;width:100%">変動係数を保存する</button><button class="btn sub" id="rc" style="margin-top:8px;width:100%">全履歴からレートを再計算する</button></div>':'');
+$("#rank").innerHTML=memSeg("rank")+'<button type="button" class="btn" id="goLog" style="width:100%;margin-bottom:12px">✏️ 戦績を登録する</button>'+stats3+'<div class="tools" style="justify-content:space-between;align-items:center">'+gsel+'<button class="btn sub" id="rf">更新</button></div>'+(st.length?st.map((s,i)=>{const hide=s.priv&&s.name!==me;return'<div class="row clk" data-name="'+esc(s.name)+'"><span class="pos">'+(i+1)+'</span>'+avatarHTML(s.name)+'<span class="nm"><b>'+esc(s.name)+'</b><div class="sub">'+s.n+'戦 '+s.w+'勝(勝率 '+(s.n?Math.round(s.w/s.n*100):0)+'%)</div></span><span class="rt"'+(hide?' style="color:var(--mute);font-size:.85rem;font-weight:400"':'')+'>'+(hide?"非公開":Math.round(s.r))+'</span></div>';}).join(""):'<p class="empty">まだ記録がありません。「戦績登録」から最初の対戦を記録しましょう。</p>')+'<p class="sub" style="color:var(--mute);font-size:.8rem">'+(rankGame?"「"+esc(rankGame)+"」の対戦記録だけで計算しています":"すべてのゲームの対戦記録をまとめて計算しています")+'(初期値1500)。現在のレートは対戦を記録するたびにその場で更新されます。</p>'+(isAdmin()?'<div class="card" style="margin-top:8px"><label style="font-size:.85rem;color:var(--mute)">レートの変動係数(K値)<input type="number" id="kfInput" min="1" step="1" value="'+kFactor+'" style="margin-top:4px"></label><p class="sub" style="color:var(--mute);font-size:.72rem;margin:4px 0 0">値を大きくすると1回の対戦での変動が大きくなります。保存しても過去の記録にはすぐ反映されません。反映するには下の「再計算」を実行してください。</p><button class="btn sub" id="kfSave" style="margin-top:8px;width:100%">変動係数を保存する</button><button class="btn sub" id="rc" style="margin-top:8px;width:100%">全履歴からレートを再計算する</button></div>':'');
 $("#rf").onclick=loadAll;
 $("#goLog").onclick=()=>showTab("log");
+bindSeg($("#rank"));
 $("#rgsel").onchange=ev=>{rankGame=ev.target.value;renderRank();};
 if($("#rc"))$("#rc").onclick=recomputeAll;
 if($("#kfSave"))$("#kfSave").onclick=()=>saveKFactor(parseFloat($("#kfInput").value));
@@ -486,10 +488,10 @@ busy=false;unlockUI();close();await loadAll();}catch(e){busy=false;unlockUI();fa
 function renderMembers(box){const st=ratingsFor(""),me=curMemberName();
 box.innerHTML='<div class="grid">'+st.map(s=>{const m=members.find(x=>x.name===s.name)||{};const hide=s.priv&&s.name!==me;return'<div class="card mcard clk" data-name="'+esc(s.name)+'">'+avatarHTML(s.name,"ic lg")+'<div><b>'+esc(s.name)+'</b><p>'+esc(m.note)+'</p><p>好きなゲーム: '+esc(m.fav||"未登録")+'</p><p>総合レート '+(hide?"非公開":Math.round(s.r)+' ・ '+s.n+'戦'+s.w+'勝')+'</p></div></div>'}).join("")+'</div><p class="sub" style="color:var(--mute);font-size:.8rem">ゲームごとのレートは「ランキング」タブから確認できます。カードをタップすると詳しいプロフィールを見られます。新しいメンバーはアカウント登録(サインアップ)から追加されます。</p>';
 box.querySelectorAll(".mcard.clk").forEach(el=>el.onclick=()=>showProfile(el.dataset.name));}
-function renderMem(){const sec=$("#mem");
-sec.innerHTML='<div class="seg"><button type="button" data-v="board" aria-pressed="'+(memView==="board")+'">💬 やりたいこと</button><button type="button" data-v="mem" aria-pressed="'+(memView==="mem")+'">👥 メンバー</button></div><div id="memBody"></div>';
-sec.querySelectorAll(".seg button").forEach(x=>x.onclick=()=>{memView=x.dataset.v;renderMem();});
-if(memView==="mem")renderMembers($("#memBody"));else renderBoard($("#memBody"));}
+function memSeg(active){return'<div class="seg"><button type="button" data-go="mem" aria-pressed="'+(active==="mem")+'">👥 メンバー</button><button type="button" data-go="rank" aria-pressed="'+(active==="rank")+'">🏆 ランキング</button></div>';}
+function bindSeg(sec){sec.querySelectorAll(".seg button[data-go]").forEach(x=>x.onclick=()=>showTab(x.dataset.go));}
+function renderMem(){const sec=$("#mem");sec.innerHTML=memSeg("mem")+'<div id="memBody"></div>';bindSeg(sec);renderMembers($("#memBody"));}
+function renderBoardTab(){renderBoard($("#board"));}
 function renderCalTab(){renderCal($("#cal"));}
 async function act(fn,msg,after){if(busy)return;busy=true;status("保存しています…");lockUI("保存しています…");
 try{await fn();busy=false;unlockUI();if(after)after();await loadAll();doneMsg(msg);}catch(e){busy=false;unlockUI();if(e&&(e.code==="not_found"||e.code==="closed")){if(after)after();await loadAll();status(e.code==="closed"?"この日程調整は確定済みです":"対象が見つかりませんでした。最新の状態に切り替えました",true);}else fail(e);}}
@@ -625,7 +627,7 @@ document.addEventListener("drop",e=>{if(!hasF(e))return;e.preventDefault();clr()
 const f=[...e.dataTransfer.files].find(x=>/^image\/(png|jpeg|gif|webp)$/.test(x.type));
 if(!f){status("PNG・JPEG・GIF・WebPの画像をドロップしてください",true);return;}
 const dt=new DataTransfer();dt.items.add(f);inp.files=dt.files;inp.dispatchEvent(new Event("change",{bubbles:true}));});})();
-function showTab(t){const nt=t==="log"?"rank":t;document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x.dataset.t===nt));["rank","log","games","cal","mem","my"].forEach(s=>$("#"+s).hidden=s!==t);window.scrollTo(0,0);}
+function showTab(t){const nt=(t==="log"||t==="rank")?"mem":t;document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x.dataset.t===nt));["board","rank","log","games","cal","mem","my"].forEach(s=>$("#"+s).hidden=s!==t);window.scrollTo(0,0);}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 render();
 (async()=>{if(!API_URL){status("config.js の apiUrl が未設定です。README の手順で Apps Script のURLを設定してください。",true);return;}
