@@ -158,7 +158,46 @@ function write_(b) {
     const clean = o.values.map(r => r.map(x => (typeof x === "string" && /^[=+\-@]/.test(x) ? "'" + x : x)));
     sheet_(p.sheet).getRange(p.r1, p.c1, p.r2 - p.r1 + 1, p.c2 - p.c1 + 1).setValues(clean);
   });
+  // 自分の表示名を変えたら、予定・掲示板・投票などに残っている旧名も新しい名前に直す
+  ops.forEach((o, i) => {
+    const p = parsed[i];
+    if (p.sheet === "members" && p.c1 === 1 && p.c2 === 1 && p.r1 === p.r2) {
+      const nn = String(o.values[0][0] || "").trim();
+      if (nn && nn !== acc.m) renameEverywhere_(acc.m, nn);
+    }
+  });
   return { ok: true };
+}
+function renameEverywhere_(oldN, newN) {
+  const lastCol = (sh, c) => { const l = sh.getLastRow(); return l < 2 ? null : sh.getRange(2, c, l - 1, 1); };
+  const mapList = v => String(v == null ? "" : v).split(/[,、]/).map(x => x.trim()).filter(Boolean).map(x => x === oldN ? newN : x).join(",");
+  // 予定: 登録者(E列)・参加者(G列)
+  const ev = sheet_("events", EVH);
+  const eb = lastCol(ev, 5), em = lastCol(ev, 7);
+  if (eb) eb.setNumberFormat("@").setValues(eb.getValues().map(r => [String(r[0]) === oldN ? newN : r[0]]));
+  if (em) em.setNumberFormat("@").setValues(em.getValues().map(r => [mapList(r[0])]));
+  // 掲示板: 投稿者(B列、匿名は印を作り直す)・リアクション(J列)
+  const bd = sheet_("board", HDR.board), bl = bd.getLastRow();
+  if (bl >= 2) {
+    const rg = bd.getRange(2, 1, bl - 1, 10), vals = rg.getValues();
+    vals.forEach(r => {
+      const id = String(r[0]);
+      if (String(r[1]) === oldN) r[1] = newN;
+      else if (String(r[1]) === anonTag_(oldN, id)) r[1] = anonTag_(newN, id);
+      try {
+        const rx = JSON.parse(String(r[9] || "{}")); let ch = false;
+        Object.keys(rx).forEach(k => { if (Array.isArray(rx[k])) { const a = rx[k].map(x => { if (x === oldN) { ch = true; return newN; } return x; }); rx[k] = a; } });
+        if (ch) r[9] = JSON.stringify(rx);
+      } catch (e) {}
+    });
+    rg.setNumberFormat("@").setValues(vals);
+  }
+  // 投票(B列)
+  const vt = sheet_("votes", HDR.votes), vm = lastCol(vt, 2);
+  if (vm) vm.setNumberFormat("@").setValues(vm.getValues().map(r => [String(r[0]) === oldN ? newN : r[0]]));
+  // レーティング(A列)
+  const rt = sheet_("ratings"), rm = lastCol(rt, 1);
+  if (rm) rm.setValues(rm.getValues().map(r => [String(r[0]) === oldN ? newN : r[0]]));
 }
 function append_(b) {
   const acc = verify_(b.u, b.passHash);
