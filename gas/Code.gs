@@ -4,8 +4,8 @@
  * セットアップ手順は README.md を参照してください。
  */
 const TZ = Session.getScriptTimeZone();
-const TEXT_SHEETS = { board: 6, polls: 7, votes: 4 };
-const HDR = { board: ["id", "by", "text", "game", "wants", "at"], polls: ["id", "title", "by", "cands", "final", "at", "note"], votes: ["pollId", "member", "answers", "at"] };
+const TEXT_SHEETS = { board: 10, votes: 4 };
+const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions"], votes: ["pollId", "member", "answers", "at"] };
 const COLS = { members: 7, matches: 3, games: 4, ratings: 5, accounts: 3, events: 6 };
 
 function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
@@ -64,7 +64,7 @@ function doGet(e) {
     ok: true,
     members: readAll_("members", 7), matches: readAll_("matches", 3), games: readAll_("games", 4),
     ratings: readAll_("ratings", 5), accounts: accounts,
-    events: readAll_("events", 6), board: readAll_("board", 6), polls: readAll_("polls", 7), votes: readAll_("votes", 4), icons: readAll_("icons", 3), settings: readAll_("settings", 2)
+    events: readAll_("events", 6), board: readAll_("board", 10), votes: readAll_("votes", 4), icons: readAll_("icons", 3), settings: readAll_("settings", 2)
   });
 }
 
@@ -81,12 +81,12 @@ function doPost(e) {
       case "append": return json_(append_(b));
       case "setDoc": return json_(setDoc_(b));
       case "addPost": return json_(addPost_(b));
-      case "togglePostWant": return json_(togglePostWant_(b));
       case "deletePost": return json_(deletePost_(b));
-      case "createPoll": return json_(createPoll_(b));
-      case "votePoll": return json_(votePoll_(b));
-      case "finalizePoll": return json_(finalizePoll_(b));
-      case "deletePoll": return json_(deletePoll_(b));
+      case "reactPost": return json_(reactPost_(b));
+      case "startPoll": return json_(startPoll_(b));
+      case "cancelPoll": return json_(cancelPoll_(b));
+      case "votePost": return json_(votePost_(b));
+      case "finalizePost": return json_(finalizePost_(b));
       case "editEvent": return json_(editEvent_(b));
       case "deleteEvent": return json_(deleteEvent_(b));
       default: return json_({ ok: false, error: "unknown_action" });
@@ -213,7 +213,9 @@ function deleteEvent_(b) {
   return { ok: true };
 }
 
-// ---- 掲示板・日程調整 ----
+// ---- 掲示板(やりたいこと)・リアクション・日程調整 ----
+// board: id, by, text, game, wants(旧), at, status("" / poll / done), cands("|"区切り), final, reactions(JSON)
+const EMOJIS = ["🙋", "👍", "❤️", "🎉", "😂"];
 function nid_() { return Utilities.getUuid().replace(/-/g, "").slice(0, 10); }
 function now_() { return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd HH:mm"); }
 function txt_(x, n) { x = String(x == null ? "" : x).slice(0, n); return /^[=+\-@]/.test(x) ? "'" + x : x; }
@@ -227,40 +229,68 @@ function appendText_(name, vals) {
   const sh = sheet_(name, HDR[name]), n = sh.getLastRow() + 1;
   sh.getRange(n, 1, 1, vals.length).setNumberFormat("@").setValues([vals]);
 }
+function postOf_(b, acc, needOwner) {
+  const f = findById_("board", 10, b.id);
+  if (!f) return { err: { ok: false, error: "not_found" } };
+  if (needOwner && String(f.vals[1]) !== acc.m && !isAdmin_(acc)) return { err: { ok: false, error: "forbidden" } };
+  return { f: f };
+}
 function addPost_(b) {
   const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
   const text = txt_(b.text, 300).trim(); if (!text) return { ok: false, error: "invalid" };
-  appendText_("board", [nid_(), acc.m, text, txt_(b.game, 60), "", now_()]);
-  return { ok: true };
-}
-function togglePostWant_(b) {
-  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
-  const f = findById_("board", 6, b.id); if (!f) return { ok: false, error: "not_found" };
-  let w = String(f.vals[4] || "").split(",").map(x => x.trim()).filter(Boolean);
-  w = w.indexOf(acc.m) >= 0 ? w.filter(x => x !== acc.m) : w.concat([acc.m]);
-  f.sh.getRange(f.row, 5).setValue(w.join(","));
+  appendText_("board", [nid_(), acc.m, text, txt_(b.game, 60), "", now_(), "", "", "", ""]);
   return { ok: true };
 }
 function deletePost_(b) {
   const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
-  const f = findById_("board", 6, b.id); if (!f) return { ok: false, error: "not_found" };
-  if (String(f.vals[1]) !== acc.m && !isAdmin_(acc)) return { ok: false, error: "forbidden" };
-  f.sh.deleteRow(f.row);
+  const r = postOf_(b, acc, true); if (r.err) return r.err;
+  r.f.sh.deleteRow(r.f.row);
+  deleteVotes_(b.id);
   return { ok: true };
 }
-function createPoll_(b) {
+function deleteVotes_(id) {
+  const vs = sheet_("votes", HDR.votes), rows = readAll_("votes", 4);
+  for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][0]) === String(id)) vs.deleteRow(i + 2);
+}
+function reactPost_(b) {
   const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
-  const title = txt_(b.title, 60).trim(), cands = Array.isArray(b.cands) ? b.cands.map(String) : [];
+  if (EMOJIS.indexOf(b.emoji) < 0) return { ok: false, error: "invalid" };
+  const r = postOf_(b, acc, false); if (r.err) return r.err;
+  let R = {};
+  try { R = JSON.parse(String(r.f.vals[9] || "{}")) || {}; } catch (e) { R = {}; }
+  const legacy = String(r.f.vals[4] || "").split(",").map(x => x.trim()).filter(Boolean);
+  if (legacy.length) { R["🙋"] = (R["🙋"] || []).concat(legacy.filter(x => (R["🙋"] || []).indexOf(x) < 0)); r.f.sh.getRange(r.f.row, 5).setValue(""); }
+  const list = R[b.emoji] || [];
+  R[b.emoji] = list.indexOf(acc.m) >= 0 ? list.filter(x => x !== acc.m) : list.concat([acc.m]);
+  if (!R[b.emoji].length) delete R[b.emoji];
+  r.f.sh.getRange(r.f.row, 10).setValue(JSON.stringify(R));
+  return { ok: true };
+}
+// 投稿者(または管理者)が日程調整を始める: ステータスを「日程調整中」にして候補日を登録する
+function startPoll_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const r = postOf_(b, acc, true); if (r.err) return r.err;
+  if (String(r.f.vals[6])) return { ok: false, error: "closed" };
+  const cands = Array.isArray(b.cands) ? b.cands.map(String) : [];
   const uniq = cands.filter((c, i) => /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(c) && cands.indexOf(c) === i);
-  if (!title || uniq.length < 1 || uniq.length > 20) return { ok: false, error: "invalid" };
-  appendText_("polls", [nid_(), title, acc.m, uniq.join("|"), "", now_(), txt_(b.note, 200)]);
+  if (uniq.length < 1 || uniq.length > 20) return { ok: false, error: "invalid" };
+  deleteVotes_(b.id);
+  r.f.sh.getRange(r.f.row, 7, 1, 3).setNumberFormat("@").setValues([["poll", uniq.join("|"), ""]]);
   return { ok: true };
 }
-function votePoll_(b) {
+function cancelPoll_(b) {
   const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
-  const f = findById_("polls", 7, b.id); if (!f) return { ok: false, error: "not_found" };
-  if (String(f.vals[4])) return { ok: false, error: "closed" };
-  const n = String(f.vals[3]).split("|").length, a = Array.isArray(b.answers) ? b.answers.map(String) : [];
+  const r = postOf_(b, acc, true); if (r.err) return r.err;
+  if (String(r.f.vals[6]) !== "poll") return { ok: false, error: "closed" };
+  deleteVotes_(b.id);
+  r.f.sh.getRange(r.f.row, 7, 1, 3).setNumberFormat("@").setValues([["", "", ""]]);
+  return { ok: true };
+}
+function votePost_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const r = postOf_(b, acc, false); if (r.err) return r.err;
+  if (String(r.f.vals[6]) !== "poll") return { ok: false, error: "closed" };
+  const n = String(r.f.vals[7]).split("|").length, a = Array.isArray(b.answers) ? b.answers.map(String) : [];
   if (a.length !== n || a.some(x => x !== "o" && x !== "t" && x !== "x")) return { ok: false, error: "invalid" };
   const sh = sheet_("votes", HDR.votes), rows = readAll_("votes", 4);
   for (let i = 0; i < rows.length; i++) if (String(rows[i][0]) === String(b.id) && String(rows[i][1]) === acc.m) {
@@ -269,23 +299,16 @@ function votePoll_(b) {
   appendText_("votes", [String(b.id), acc.m, a.join(","), now_()]);
   return { ok: true };
 }
-function finalizePoll_(b) {
+// 確定すると、ステータスが「確定」になり、その日がカレンダーの予定に入る
+function finalizePost_(b) {
   const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
-  const f = findById_("polls", 7, b.id); if (!f) return { ok: false, error: "not_found" };
-  if (String(f.vals[2]) !== acc.m && !isAdmin_(acc)) return { ok: false, error: "forbidden" };
-  const cands = String(f.vals[3]).split("|"), c = cands[parseInt(b.index, 10)];
+  const r = postOf_(b, acc, true); if (r.err) return r.err;
+  if (String(r.f.vals[6]) !== "poll") return { ok: false, error: "closed" };
+  const c = String(r.f.vals[7]).split("|")[parseInt(b.index, 10)];
   if (!c) return { ok: false, error: "invalid" };
-  f.sh.getRange(f.row, 5).setValue(c);
+  r.f.sh.getRange(r.f.row, 7).setValue("done");
+  r.f.sh.getRange(r.f.row, 9).setNumberFormat("@").setValue(c);
   const ev = sheet_("events", ["date", "title", "time", "place", "by", "game"]), n = ev.getLastRow() + 1;
-  ev.getRange(n, 1, 1, 6).setNumberFormat("@").setValues([[c.slice(0, 10), String(f.vals[1]), c.slice(11), String(f.vals[6] || ""), String(f.vals[2]), ""]]);
-  return { ok: true };
-}
-function deletePoll_(b) {
-  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
-  const f = findById_("polls", 7, b.id); if (!f) return { ok: false, error: "not_found" };
-  if (String(f.vals[2]) !== acc.m && !isAdmin_(acc)) return { ok: false, error: "forbidden" };
-  f.sh.deleteRow(f.row);
-  const vs = sheet_("votes", HDR.votes), rows = readAll_("votes", 4);
-  for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][0]) === String(b.id)) vs.deleteRow(i + 2);
+  ev.getRange(n, 1, 1, 6).setNumberFormat("@").setValues([[c.slice(0, 10), String(r.f.vals[2]).slice(0, 60), c.slice(11), "", String(r.f.vals[1]), String(r.f.vals[3] || "")]]);
   return { ok: true };
 }
