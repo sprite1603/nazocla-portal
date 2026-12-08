@@ -83,6 +83,7 @@ function doPost(e) {
     lock.waitLock(30000);
     let res;
     switch (b.action) {
+      case "data": { const a = verify_(b.u, b.passHash), s = snapshot_(); if (a) s.mine = mineOf_(s, a); return json_(s); }
       case "login": { const a = verify_(b.u, b.passHash); return json_(a ? { ok: true, name: a.m } : { ok: false, error: "invalid_login" }); }
       case "signup": res = signup_(b); break;
       case "write": res = write_(b); break;
@@ -99,7 +100,7 @@ function doPost(e) {
       case "deleteEvent": res = deleteEvent_(b); break;
       default: return json_({ ok: false, error: "unknown_action" });
     }
-    if (res && res.ok) { CacheService.getScriptCache().remove("core"); if (!b.slim) res.data = snapshot_(); }
+    if (res && res.ok) { CacheService.getScriptCache().remove("core"); if (!b.slim) { res.data = snapshot_(); const a2 = verify_(b.u, b.passHash); if (a2) res.data.mine = mineOf_(res.data, a2); } }
     return json_(res);
   } catch (err) {
     return json_({ ok: false, error: "server_error", message: String(err) });
@@ -239,16 +240,29 @@ function appendText_(name, vals) {
   const sh = sheet_(name, HDR[name]), n = sh.getLastRow() + 1;
   sh.getRange(n, 1, 1, vals.length).setNumberFormat("@").setValues([vals]);
 }
+// 匿名投稿: 投稿者名は保存せず、サーバーだけが持つ秘密鍵から作った印(HMAC)を保存する。本人確認はこの印で行う。
+function secret_() { const sp = PropertiesService.getScriptProperties(); let s = sp.getProperty("anon_secret"); if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); sp.setProperty("anon_secret", s); } return s; }
+function anonTag_(name, id) {
+  const raw = Utilities.computeHmacSha256Signature(String(name) + "|" + String(id), secret_());
+  return "匿名:" + raw.map(x => ((x < 0 ? x + 256 : x).toString(16).padStart(2, "0"))).join("").slice(0, 16);
+}
+function mineOf_(snap, acc) { return (snap.board || []).filter(r => String(r[1]) === anonTag_(acc.m, r[0])).map(r => String(r[0])); }
+function isOwner_(by, id, acc) { by = String(by); return by === acc.m || by === anonTag_(acc.m, id); }
+function cleanCands_(cands) {
+  cands = Array.isArray(cands) ? cands.map(String) : [];
+  return cands.filter((c, i) => /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(c) && cands.indexOf(c) === i).slice(0, 20);
+}
 function postOf_(b, acc, needOwner) {
   const f = findById_("board", 10, b.id);
   if (!f) return { err: { ok: false, error: "not_found" } };
-  if (needOwner && String(f.vals[1]) !== acc.m && !isAdmin_(acc)) return { err: { ok: false, error: "forbidden" } };
+  if (needOwner && !isOwner_(f.vals[1], f.vals[0], acc) && !isAdmin_(acc)) return { err: { ok: false, error: "forbidden" } };
   return { f: f };
 }
 function addPost_(b) {
   const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
   const text = txt_(b.text, 300).trim(); if (!text) return { ok: false, error: "invalid" };
-  appendText_("board", [nid_(), acc.m, text, txt_(b.game, 60), "", now_(), "", "", "", ""]);
+  const id = nid_(), cands = cleanCands_(b.cands);
+  appendText_("board", [id, b.anon ? anonTag_(acc.m, id) : acc.m, text, txt_(b.game, 60), "", now_(), cands.length ? "poll" : "", cands.join("|"), "", ""]);
   return { ok: true };
 }
 function deletePost_(b) {
@@ -281,9 +295,8 @@ function startPoll_(b) {
   const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
   const r = postOf_(b, acc, true); if (r.err) return r.err;
   if (String(r.f.vals[6])) return { ok: false, error: "closed" };
-  const cands = Array.isArray(b.cands) ? b.cands.map(String) : [];
-  const uniq = cands.filter((c, i) => /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(c) && cands.indexOf(c) === i);
-  if (uniq.length < 1 || uniq.length > 20) return { ok: false, error: "invalid" };
+  const uniq = cleanCands_(b.cands);
+  if (uniq.length < 1) return { ok: false, error: "invalid" };
   deleteVotes_(b.id);
   r.f.sh.getRange(r.f.row, 7, 1, 3).setNumberFormat("@").setValues([["poll", uniq.join("|"), ""]]);
   return { ok: true };
@@ -319,6 +332,6 @@ function finalizePost_(b) {
   r.f.sh.getRange(r.f.row, 7).setValue("done");
   r.f.sh.getRange(r.f.row, 9).setNumberFormat("@").setValue(c);
   const ev = sheet_("events", ["date", "title", "time", "place", "by", "game"]), n = ev.getLastRow() + 1;
-  ev.getRange(n, 1, 1, 6).setNumberFormat("@").setValues([[c.slice(0, 10), String(r.f.vals[2]).slice(0, 60), c.slice(11), "", String(r.f.vals[1]), String(r.f.vals[3] || "")]]);
+  ev.getRange(n, 1, 1, 6).setNumberFormat("@").setValues([[c.slice(0, 10), String(r.f.vals[2]).slice(0, 60), c.slice(11), "", String(r.f.vals[1]).indexOf("匿名:") === 0 ? "匿名" : String(r.f.vals[1]), String(r.f.vals[3] || "")]]);
   return { ok: true };
 }
