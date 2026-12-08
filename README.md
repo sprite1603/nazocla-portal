@@ -27,3 +27,17 @@
 - 本格的な認証ではないため、他サービスと同じパスワードは使わないでください。
 - アイコン画像は小さくリサイズしてスプレッドシートの `icons` シートに保存されます。変動係数(K値)は `settings` シートです。
 - `members` シートの G 列が、メンバーごとの「レートを非公開にするゲーム」です(ここは自動で使われます)。
+
+## スマホへのプッシュ通知(任意)
+
+新しい投稿・日程の確定のときに、通知をオンにした端末へ通知します。仕組み: Apps Script → GitHub Actions(`push.yml`) → Webプッシュ。
+
+1. GitHub の Settings → Secrets and variables → Actions に追加
+   - `VAPID_PRIVATE_KEY`: 通知用の秘密鍵(公開鍵は `config.js` の `vapidKey`)
+   - `PUSH_TOKEN`: 任意の長いランダム文字列
+2. GitHub の Settings → Developer settings → Fine-grained tokens で、このリポジトリだけに **Contents: Read and write** を付けたトークンを作る
+3. Apps Script の「プロジェクトの設定」→「スクリプト プロパティ」に追加
+   - `GITHUB_PAT`: 手順2のトークン
+   - `PUSH_TOKEN`: 手順1と同じ文字列
+4. Apps Script のエディタで関数 `authorizeNotify_` を1回実行し、外部通信を許可する
+5. 各メンバーが マイページ →「通知をオンにする」(iPhone は先に「ホーム画面に追加」して、そのアイコンから開く)

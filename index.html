@@ -3,6 +3,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NAZOCLA Portal</title>
 <meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NAZOCLA">
 <script src="config.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -623,6 +629,30 @@ if(isNew)run(()=>appendRow("events",[d,t,f.tm.value,f.pl.value.trim(),"",f.g.val
 else run(()=>apiPost("editEvent",Object.assign({row:ev.row,date0:ev.date,title0:ev.title,date:d,title:t,time:f.tm.value,place:f.pl.value.trim(),game:f.g.value,members:mm},authObj())),"予定を保存しました");};
 if(!isNew){let c=false;ovl.querySelector("#evdel").onclick=e=>{if(!c){c=true;e.target.textContent="本当に削除しますか？もう一度押すと削除します";return;}
 run(()=>apiPost("deleteEvent",Object.assign({row:ev.row,date0:ev.date,title0:ev.title},authObj())),"予定を削除しました");};}}
+// ---- プッシュ通知(スマホへの通知) ----
+function pushSupported(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&!!(window.APP_CONFIG&&window.APP_CONFIG.vapidKey);}
+function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
+function isStandalone(){return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;}
+function b64uToBytes(s){const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0));}
+async function pushSubNow(){try{const reg=await navigator.serviceWorker.getRegistration();return reg?await reg.pushManager.getSubscription():null;}catch(e){return null;}}
+async function renderPushCard(){const box=$("#pushcard");if(!box)return;
+const head='<div style="font-size:.85rem;font-weight:700;margin-bottom:6px">🔔 スマホへの通知</div>';
+if(isIOS()&&!isStandalone()){box.innerHTML=head+'<p style="margin:0;color:var(--mute);font-size:.82rem;line-height:1.6">iPhoneでは、Safariの共有ボタンから「ホーム画面に追加」したあと、ホーム画面のアイコンからこのサイトを開くと、ここで通知をオンにできます。</p>';return;}
+if(!pushSupported()){box.innerHTML=head+'<p style="margin:0;color:var(--mute);font-size:.82rem">このブラウザでは通知を使えません。</p>';return;}
+if(typeof Notification!=="undefined"&&Notification.permission==="denied"){box.innerHTML=head+'<p style="margin:0;color:var(--mute);font-size:.82rem;line-height:1.6">通知がブロックされています。端末やブラウザの設定で、このサイトの通知を許可してください。</p>';return;}
+box.innerHTML=head+'<p style="margin:0;color:var(--mute);font-size:.82rem">確認しています…</p>';
+const sub=await pushSubNow();const on=!!sub&&Notification.permission==="granted";
+if(!$("#pushcard"))return;
+$("#pushcard").innerHTML=head+'<p style="margin:0 0 8px;color:var(--mute);font-size:.82rem;line-height:1.6">'+(on?'この端末への通知はオンです。新しい投稿や、日程が決まったときに届きます。':'新しい投稿や、日程が決まったときに、この端末へ通知します。')+'</p><button class="btn'+(on?' sub':'')+'" id="pushbtn" style="width:100%">'+(on?'この端末の通知をオフにする':'通知をオンにする')+'</button>';
+$("#pushbtn").onclick=async()=>{if(busy)return;busy=true;$("#pushbtn").disabled=true;
+try{if(on){const s=await pushSubNow();if(s){await apiPost("pushSub",Object.assign({sub:s.toJSON(),on:false,slim:true},authObj()));await s.unsubscribe();}status("通知をオフにしました");}
+else{const perm=await Notification.requestPermission();if(perm!=="granted"){status("通知が許可されませんでした",true);busy=false;renderPushCard();return;}
+const reg=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;
+const s=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToBytes(window.APP_CONFIG.vapidKey)});
+await apiPost("pushSub",Object.assign({sub:s.toJSON(),on:true,slim:true},authObj()));status("通知をオンにしました");}
+}catch(e){status("通知の設定ができませんでした"+(e&&e.code==="too_many"?"(登録できる端末は1人5台までです)":""),true);}
+busy=false;renderPushCard();};}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 function renderMy(){const sec=$("#my");const cu=curUser();
 if(!cu){sec.innerHTML='<div class="card"><form id="lg"><label>ユーザー名<input name="u" required autocomplete="username"></label><label>パスワード<input name="p" type="password" required autocomplete="current-password"></label><button class="btn" type="submit">ログイン</button></form></div><h2>初めての方</h2><div class="card"><form id="su"><label>ユーザー名<input name="u" required></label><label>パスワード<input name="p" type="password" required></label><button class="btn sub" type="submit">アカウントを作成する</button></form></div>';
 $("#lg").onsubmit=async ev=>{ev.preventDefault();if(busy)return;const f=ev.target,u=f.u.value.trim(),p=f.p.value;
@@ -640,7 +670,8 @@ if(!acc){sec.innerHTML='<p class="empty">アカウント情報が見つかりま
 const myName=acc.m,m=members.find(x=>x.name===myName)||{note:"",fav:"",priv:false,row:null};
 const owned=m.owned||[];
 if(!myEdit){
-sec.innerHTML='<div class="tools"><button class="btn sub danger" id="lo">ログアウト</button></div><div class="card"><div class="mcard" style="margin-bottom:10px">'+avatarHTML(myName,"ic lg")+'<div><b style="font-size:1.1rem">'+esc(myName)+'</b>'+(m.note?'<p style="margin:2px 0;color:var(--mute);font-size:.85rem">'+esc(m.note)+'</p>':'')+(m.fav?'<p style="margin:2px 0;color:var(--mute);font-size:.85rem">好きなゲーム: '+esc(m.fav)+'</p>':'')+''+(RATING?'<p style="margin:2px 0;color:var(--mute);font-size:.78rem">レートの公開設定: '+(m.priv?"すべて非公開":(m.hideG||[]).length?"一部のゲームは非公開":"公開")+'</p>':'')+'</div></div><div style="font-size:.85rem;font-weight:700;margin-bottom:6px">持っているゲーム</div><div class="pgrid">'+(owned.length?owned.map(g=>'<div class="pchip clk" data-game="'+esc(g)+'"><span class="pchip-ic view">'+gameIconHTML(g)+'</span><span class="pchip-nm">'+esc(g)+'</span></div>').join(''):'<span class="empty">まだ登録されていません</span>')+'</div></div><div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn sub" id="editProfile" style="flex:1;font-size:.82rem;padding:8px 6px">プロフィールを編集</button><button class="btn sub" id="myshare" style="flex:1;font-size:.82rem;padding:8px 6px">プロフィールリンクをコピー</button></div>';
+sec.innerHTML='<div class="tools"><button class="btn sub danger" id="lo">ログアウト</button></div><div class="card"><div class="mcard" style="margin-bottom:10px">'+avatarHTML(myName,"ic lg")+'<div><b style="font-size:1.1rem">'+esc(myName)+'</b>'+(m.note?'<p style="margin:2px 0;color:var(--mute);font-size:.85rem">'+esc(m.note)+'</p>':'')+(m.fav?'<p style="margin:2px 0;color:var(--mute);font-size:.85rem">好きなゲーム: '+esc(m.fav)+'</p>':'')+''+(RATING?'<p style="margin:2px 0;color:var(--mute);font-size:.78rem">レートの公開設定: '+(m.priv?"すべて非公開":(m.hideG||[]).length?"一部のゲームは非公開":"公開")+'</p>':'')+'</div></div><div style="font-size:.85rem;font-weight:700;margin-bottom:6px">持っているゲーム</div><div class="pgrid">'+(owned.length?owned.map(g=>'<div class="pchip clk" data-game="'+esc(g)+'"><span class="pchip-ic view">'+gameIconHTML(g)+'</span><span class="pchip-nm">'+esc(g)+'</span></div>').join(''):'<span class="empty">まだ登録されていません</span>')+'</div></div><div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn sub" id="editProfile" style="flex:1;font-size:.82rem;padding:8px 6px">プロフィールを編集</button><button class="btn sub" id="myshare" style="flex:1;font-size:.82rem;padding:8px 6px">プロフィールリンクをコピー</button></div><div class="card" id="pushcard"></div>';
+renderPushCard();
 $("#lo").onclick=()=>{localStorage.removeItem("bg_user"),localStorage.removeItem("bg_ph"),localStorage.removeItem("bg_cache");render();};
 $("#editProfile").onclick=()=>{myEdit=true;renderMy();};
 $("#myshare").onclick=async ev=>{const url=shareProfileURL(myName);

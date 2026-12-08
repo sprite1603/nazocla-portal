@@ -95,6 +95,9 @@ function doPost(e) {
       case "write": res = write_(b); break;
       case "append": res = append_(b); break;
       case "setDoc": res = setDoc_(b); break;
+      case "pushSub": res = pushSub_(b); break;
+      case "pushSubs": return json_(pushSubs_(b));
+      case "pushPrune": return json_(pushPrune_(b));
       case "addPost": res = addPost_(b); break;
       case "deletePost": res = deletePost_(b); break;
       case "reactPost": res = reactPost_(b); break;
@@ -341,6 +344,8 @@ function addPost_(b) {
   const text = txt_(b.text, 300).trim(); if (!text) return { ok: false, error: "invalid" };
   const id = nid_(), cands = cleanCands_(b.cands);
   appendText_("board", [id, b.anon ? anonTag_(acc.m, id) : acc.m, text, txt_(b.game, 60), "", now_(), cands.length ? "poll" : "", cands.join("|"), "", ""]);
+  const who = (b.anon || isAdminName_(acc)) ? "匿名" : acc.m;
+  notify_("新しい投稿", who + ": " + (text.length > 60 ? text.slice(0, 60) + "…" : text) + (cands.length ? "(日程調整あり)" : ""), acc.m);
   return { ok: true };
 }
 function deletePost_(b) {
@@ -412,5 +417,62 @@ function finalizePost_(b) {
   const ev = sheet_("events", EVH), n = ev.getLastRow() + 1;
   const ci = parseInt(b.index, 10), yes = readAll_("votes", 4).filter(v => String(v[0]) === String(r.f.vals[0]) && String(v[2]).split(",")[ci] === "o").map(v => String(v[1]));
   ev.getRange(n, 1, 1, 7).setNumberFormat("@").setValues([[c.slice(0, 10), String(r.f.vals[2]).slice(0, 60), c.slice(11), "", String(r.f.vals[1]).indexOf("匿名:") === 0 ? "匿名" : String(r.f.vals[1]), String(r.f.vals[3] || ""), memList_(yes.join(","))]]);
+  notify_("予定が決まりました", c.slice(0, 10).replace(/-/g, "/") + (c.slice(11) ? " " + c.slice(11) : "") + " " + String(r.f.vals[2]).slice(0, 50), "");
   return { ok: true };
 }
+
+
+// ---- スマホへのプッシュ通知 ----
+// 購読情報は push シートに保存(画面には出さない)。送信はGitHub Actions(push.yml)が行い、ここからはその起動だけを依頼する。
+// Script Properties に GITHUB_PAT(リポジトリの Contents 書き込み権限つきトークン)と PUSH_TOKEN(Secrets と同じ文字列)が必要。
+const PUSH_HDR = ["member", "endpoint", "sub", "at"];
+function isAdminName_(acc) { return String(acc.m).toLowerCase() === "admin" || String(acc.u || "").toLowerCase() === "admin"; }
+function pushSub_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const sub = b.sub && typeof b.sub === "object" ? b.sub : null;
+  const ep = sub && typeof sub.endpoint === "string" ? sub.endpoint : "";
+  if (!/^https:\/\//.test(ep) || ep.length > 600) return { ok: false, error: "invalid" };
+  const sh = sheet_("push", PUSH_HDR), last = sh.getLastRow();
+  if (last >= 2) { const rows = sh.getRange(2, 1, last - 1, 2).getValues(); for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][1]) === ep) sh.deleteRow(i + 2); }
+  if (b.on !== false) {
+    const l2 = sh.getLastRow(), mine = l2 >= 2 ? sh.getRange(2, 1, l2 - 1, 1).getValues().filter(r => String(r[0]) === acc.m).length : 0;
+    if (mine >= 5) return { ok: false, error: "too_many" };
+    appendText_("push", [acc.m, ep, JSON.stringify({ endpoint: ep, keys: { p256dh: String((sub.keys || {}).p256dh || ""), auth: String((sub.keys || {}).auth || "") } }), now_()]);
+  }
+  return { ok: true };
+}
+function pushTokenOk_(b) { const t = PropertiesService.getScriptProperties().getProperty("PUSH_TOKEN"); return !!t && String(b.token || "") === t; }
+function pushSubs_(b) {
+  if (!pushTokenOk_(b)) return { ok: false, error: "auth" };
+  const raw = CacheService.getScriptCache().get("pm_" + String(b.n || ""));
+  if (!raw) return { ok: false, error: "expired" };
+  const msg = JSON.parse(raw), subs = [];
+  readAll_("push", 4).forEach(r => {
+    if (msg.exclude && String(r[0]) === msg.exclude) return;
+    try { subs.push({ m: String(r[0]), sub: JSON.parse(String(r[2])) }); } catch (e) {}
+  });
+  return { ok: true, subs: subs, msg: { title: msg.title, body: msg.body } };
+}
+function pushPrune_(b) {
+  if (!pushTokenOk_(b)) return { ok: false, error: "auth" };
+  const dead = {}; (Array.isArray(b.endpoints) ? b.endpoints : []).forEach(e => { dead[String(e)] = 1; });
+  const sh = sheet_("push", PUSH_HDR), last = sh.getLastRow();
+  if (last >= 2) { const rows = sh.getRange(2, 1, last - 1, 2).getValues(); for (let i = rows.length - 1; i >= 0; i--) if (dead[String(rows[i][1])]) sh.deleteRow(i + 2); }
+  return { ok: true };
+}
+// 通知の内容はここに一時保存し、GitHub側には合言葉(n)だけを渡す(リポジトリが公開でも内容が見えないように)
+function notify_(title, body, excludeMember) {
+  try {
+    const pat = PropertiesService.getScriptProperties().getProperty("GITHUB_PAT");
+    if (!pat) return;
+    const n = Utilities.getUuid();
+    CacheService.getScriptCache().put("pm_" + n, JSON.stringify({ title: title, body: body, exclude: excludeMember || "" }), 600);
+    UrlFetchApp.fetch("https://api.github.com/repos/sprite1603/nazocla-portal/dispatches", {
+      method: "post", muteHttpExceptions: true, contentType: "application/json",
+      headers: { Authorization: "Bearer " + pat, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "nazocla-portal" },
+      payload: JSON.stringify({ event_type: "notify", client_payload: { n: n } })
+    });
+  } catch (e) {}
+}
+// 初回だけ、Apps Script のエディタでこの関数を実行して外部通信の権限を許可する
+function authorizeNotify_() { UrlFetchApp.fetch("https://api.github.com/zen", { muteHttpExceptions: true }); }
