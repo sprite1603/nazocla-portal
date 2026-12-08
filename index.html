@@ -264,7 +264,7 @@ if(isNaN(mn)||isNaN(mx)||mn<1||mx<1||mn>99||mx>99)return{err:"プレイ人数は
 if(mn>mx)return{err:"最小人数は最大人数以下にしてください"};
 return{min:mn,max:mx};}
 function doneMsg(t){if($("#st").className!=="err")status(t);}
-let gamesPcFilter="";
+let gamesPcFilter="",gamesOwnerFilter="";
 async function loadProfiles(){profiles={};gameIcons={};if(!dbc)return;
 try{const qs=await dbc.collection("profiles").get();
 qs.docs.forEach(d=>{const v=d.data();if(!v||!v.name)return;profiles[v.name]={iconUrl:blobUrl(v.iconId)};});}catch(e){}
@@ -463,16 +463,20 @@ const rows=ps.map(p=>({name:p.n,k:p.k,from:beforeMap[p.n],to:getRatingEntry(p.n,
 busy=false;unlockUI();if(rateShown(gname))showRatingPopup(gname,rows);await loadAll();if(!rateShown(gname))doneMsg("戦績を記録しました");
 }catch(e){busy=false;unlockUI();fail(e);}};}
 function renderGames(){const adm=isAdmin();
-const bar='<div class="card" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px"><span style="font-size:.85rem;font-weight:700">プレイ人数で探す</span><input type="number" id="pcf" inputmode="numeric" min="1" max="99" placeholder="人数" aria-label="プレイ人数" value="'+esc(gamesPcFilter)+'" style="width:5em"><span style="font-size:.85rem">人</span><button type="button" class="btn sub" id="pcfClear" style="margin-left:auto;padding:6px 10px;font-size:.78rem" hidden>クリア</button></div><p id="pcfInfo" style="color:var(--mute);font-size:.78rem;margin:0 0 8px" hidden></p>';
-$("#games").innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">ゲーム一覧</h2><button id="addGameBtn" class="btn" style="width:36px;height:36px;padding:0;border-radius:50%;font-size:1.3rem;line-height:1;flex-shrink:0">＋</button></div>'+bar+'<div class="grid">'+(games.length?games.map(g=>{const cnt=members.filter(m=>m.owned.includes(g)).length,gm=gameMeta[g]||{min:0,max:0};return'<div class="card mcard clk" data-game="'+esc(g)+'" data-min="'+(gm.min||0)+'" data-max="'+(gm.max||0)+'">'+gameIconHTML(g,"ic lg")+'<div><b>'+esc(g)+'</b><p>プレイ人数 '+esc(playersLabel(g))+'</p><p>持っているメンバー '+cnt+'人</p>'+(RATING&&adm&&!rateShown(g)?'<p style="color:var(--rise)">レート非表示</p>':'')+'</div></div>';}).join(""):'<span class="empty">まだ登録されていません</span>')+'</div><p class="sub" style="color:var(--mute);font-size:.78rem">カードをタップすると個別ページを見られます。</p>';
+const mopts='<option value="">指定なし</option>'+members.map(m=>'<option value="'+esc(m.name)+'"'+(m.name===gamesOwnerFilter?" selected":"")+'>'+esc(m.name)+'</option>').join("");
+const bar='<div class="card" style="display:grid;gap:10px;padding:12px 14px"><b style="font-size:.9rem">🔍 ゲームを探す</b><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:.85rem;min-width:6.5em">プレイ人数</span><input type="number" id="pcf" inputmode="numeric" min="1" max="99" placeholder="人数" aria-label="プレイ人数" value="'+esc(gamesPcFilter)+'" style="width:5em"><span style="font-size:.85rem">人</span></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:.85rem;min-width:6.5em">持っている人</span><select id="ownf" aria-label="持っている人" style="flex:1;min-width:8em">'+mopts+'</select></div><button type="button" class="btn sub" id="pcfClear" style="padding:6px 10px;font-size:.78rem;justify-self:end" hidden>条件をクリア</button></div><p id="pcfInfo" style="color:var(--mute);font-size:.78rem;margin:0 0 8px" hidden></p>';
+$("#games").innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">ゲーム一覧</h2><button id="addGameBtn" class="btn" style="width:36px;height:36px;padding:0;border-radius:50%;font-size:1.3rem;line-height:1;flex-shrink:0">＋</button></div>'+bar+'<div class="grid">'+(games.length?games.map(g=>{const cnt=members.filter(m=>m.owned.includes(g)).length,gm=gameMeta[g]||{min:0,max:0};return'<div class="card mcard clk" data-game="'+esc(g)+'" data-min="'+(gm.min||0)+'" data-max="'+(gm.max||0)+'" data-owners="'+esc(members.filter(m=>m.owned.includes(g)).map(m=>m.name).join("|"))+'">'+gameIconHTML(g,"ic lg")+'<div><b>'+esc(g)+'</b><p>プレイ人数 '+esc(playersLabel(g))+'</p><p>持っているメンバー '+cnt+'人</p>'+(RATING&&adm&&!rateShown(g)?'<p style="color:var(--rise)">レート非表示</p>':'')+'</div></div>';}).join(""):'<span class="empty">まだ登録されていません</span>')+'</div><p class="sub" style="color:var(--mute);font-size:.78rem">カードをタップすると個別ページを見られます。</p>';
 const cards=[...$("#games").querySelectorAll(".mcard.clk")],inp=$("#pcf");
 cards.forEach(el=>el.onclick=()=>showGamePage(el.dataset.game));
 $("#addGameBtn").onclick=()=>showAddGamePopup();
-const apply=()=>{gamesPcFilter=inp.value.trim();const v=parseInt(gamesPcFilter,10),on=!isNaN(v)&&v>0;let shown=0,unreg=0;
-cards.forEach(c=>{const mn=+c.dataset.min,mx=+c.dataset.max;let ok=true;if(on){if(!mn){ok=false;unreg++;}else ok=mn<=v&&v<=mx;}c.hidden=!ok;if(ok)shown++;});
-$("#pcfClear").hidden=!on;const info=$("#pcfInfo");info.hidden=!on;
-if(on)info.textContent=v+"人で遊べるゲーム: "+(shown?shown+"件":"見つかりませんでした")+(unreg?"(人数未登録の"+unreg+"件は表示されません)":"");};
-inp.oninput=apply;$("#pcfClear").onclick=()=>{inp.value="";apply();inp.focus();};apply();}
+const apply=()=>{gamesPcFilter=inp.value.trim();gamesOwnerFilter=$("#ownf").value;const v=parseInt(gamesPcFilter,10),on=!isNaN(v)&&v>0,ow=gamesOwnerFilter;let shown=0,unreg=0;
+cards.forEach(c=>{const mn=+c.dataset.min,mx=+c.dataset.max;let ok=true;
+if(ow&&!c.dataset.owners.split("|").includes(ow))ok=false;
+if(ok&&on){if(!mn){ok=false;unreg++;}else ok=mn<=v&&v<=mx;}
+c.hidden=!ok;if(ok)shown++;});
+const any=on||!!ow;$("#pcfClear").hidden=!any;const info=$("#pcfInfo");info.hidden=!any;
+if(any)info.textContent=(on?v+"人で遊べる":"")+(on&&ow?"・":"")+(ow?ow+"さんが持っている":"")+"ゲーム: "+(shown?shown+"件":"見つかりませんでした")+(on&&unreg?"(人数未登録の"+unreg+"件は表示されません)":"");};
+inp.oninput=apply;$("#ownf").onchange=apply;$("#pcfClear").onclick=()=>{inp.value="";$("#ownf").value="";apply();};apply();}
 function showAddGamePopup(){const adm=isAdmin();const ovl=document.createElement("div");ovl.className="ovl";
 ovl.innerHTML='<div class="pop" role="dialog" aria-label="ゲームを追加"><h3>ゲームを追加</h3><form id="gf"><label>ゲーム名<input name="gn" required></label><div style="display:flex;gap:10px"><label style="flex:1">最小人数<input type="number" name="mn" inputmode="numeric" min="1" max="99" placeholder="例: 2"></label><label style="flex:1">最大人数<input type="number" name="mx" inputmode="numeric" min="1" max="99" placeholder="例: 4"></label></div>'+(assetsC?'<label class="dz">画像(任意)<br>ここに画像をドラッグ＆ドロップ、またはファイルを選択<input type="file" name="gi" accept="image/png,image/jpeg,image/gif,image/webp"><span class="dzname"></span></label>':'')+((RATING&&adm)?'<div class="toggle-row"><span class="tlabel">このゲームのレートを表示する</span><label class="toggle"><input type="checkbox" name="rs" checked><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>':'')+'<button class="btn" type="submit">追加する</button><button type="button" class="btn sub pclose" style="margin-top:8px">キャンセル</button></form></div>';
 document.body.appendChild(ovl);
