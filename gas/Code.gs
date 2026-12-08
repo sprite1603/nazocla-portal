@@ -4,13 +4,15 @@
  * セットアップ手順は README.md を参照してください。
  */
 const TZ = Session.getScriptTimeZone();
+const TEXT_SHEETS = { board: 6, polls: 7, votes: 4 };
+const HDR = { board: ["id", "by", "text", "game", "wants", "at"], polls: ["id", "title", "by", "cands", "final", "at", "note"], votes: ["pollId", "member", "answers", "at"] };
 const COLS = { members: 7, matches: 3, games: 4, ratings: 5, accounts: 3, events: 6 };
 
 function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
 function sheet_(name, header) {
   const s = ss_();
   let sh = s.getSheetByName(name);
-  if (!sh) { sh = s.insertSheet(name); if (header) sh.appendRow(header); }
+  if (!sh) { sh = s.insertSheet(name); if (header) sh.appendRow(header); if (TEXT_SHEETS[name]) sh.getRange(1, 1, sh.getMaxRows(), TEXT_SHEETS[name]).setNumberFormat("@"); }
   return sh;
 }
 function cell_(v) {
@@ -18,7 +20,7 @@ function cell_(v) {
   return v;
 }
 function readAll_(name, width) {
-  const sh = sheet_(name, name === "events" ? ["date", "title", "time", "place", "by", "game"] : name === "icons" ? ["type", "name", "dataUrl"] : name === "settings" ? ["key", "value"] : null);
+  const sh = sheet_(name, HDR[name] ? HDR[name] : name === "events" ? ["date", "title", "time", "place", "by", "game"] : name === "icons" ? ["type", "name", "dataUrl"] : name === "settings" ? ["key", "value"] : null);
   const lastRow = sh.getLastRow();
   if (lastRow < 2) return [];
   return sh.getRange(2, 1, lastRow - 1, width || Math.max(1, sh.getLastColumn())).getValues().map(r => r.map(cell_));
@@ -62,7 +64,7 @@ function doGet(e) {
     ok: true,
     members: readAll_("members", 7), matches: readAll_("matches", 3), games: readAll_("games", 4),
     ratings: readAll_("ratings", 5), accounts: accounts,
-    events: readAll_("events", 6), icons: readAll_("icons", 3), settings: readAll_("settings", 2)
+    events: readAll_("events", 6), board: readAll_("board", 6), polls: readAll_("polls", 7), votes: readAll_("votes", 4), icons: readAll_("icons", 3), settings: readAll_("settings", 2)
   });
 }
 
@@ -78,6 +80,13 @@ function doPost(e) {
       case "write": return json_(write_(b));
       case "append": return json_(append_(b));
       case "setDoc": return json_(setDoc_(b));
+      case "addPost": return json_(addPost_(b));
+      case "togglePostWant": return json_(togglePostWant_(b));
+      case "deletePost": return json_(deletePost_(b));
+      case "createPoll": return json_(createPoll_(b));
+      case "votePoll": return json_(votePoll_(b));
+      case "finalizePoll": return json_(finalizePoll_(b));
+      case "deletePoll": return json_(deletePoll_(b));
       case "editEvent": return json_(editEvent_(b));
       case "deleteEvent": return json_(deleteEvent_(b));
       default: return json_({ ok: false, error: "unknown_action" });
@@ -201,5 +210,82 @@ function deleteEvent_(b) {
   const c = eventOwnerCheck_(b, acc);
   if (c.err) return { ok: false, error: c.err };
   c.sh.deleteRow(c.row);
+  return { ok: true };
+}
+
+// ---- 掲示板・日程調整 ----
+function nid_() { return Utilities.getUuid().replace(/-/g, "").slice(0, 10); }
+function now_() { return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd HH:mm"); }
+function txt_(x, n) { x = String(x == null ? "" : x).slice(0, n); return /^[=+\-@]/.test(x) ? "'" + x : x; }
+function authFail_() { return { ok: false, error: "auth", message: "auth:" + WHY }; }
+function findById_(name, width, id) {
+  const sh = sheet_(name, HDR[name]), rows = readAll_(name, width);
+  for (let i = 0; i < rows.length; i++) if (String(rows[i][0]) === String(id)) return { sh: sh, row: i + 2, vals: rows[i] };
+  return null;
+}
+function appendText_(name, vals) {
+  const sh = sheet_(name, HDR[name]), n = sh.getLastRow() + 1;
+  sh.getRange(n, 1, 1, vals.length).setNumberFormat("@").setValues([vals]);
+}
+function addPost_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const text = txt_(b.text, 300).trim(); if (!text) return { ok: false, error: "invalid" };
+  appendText_("board", [nid_(), acc.m, text, txt_(b.game, 60), "", now_()]);
+  return { ok: true };
+}
+function togglePostWant_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const f = findById_("board", 6, b.id); if (!f) return { ok: false, error: "not_found" };
+  let w = String(f.vals[4] || "").split(",").map(x => x.trim()).filter(Boolean);
+  w = w.indexOf(acc.m) >= 0 ? w.filter(x => x !== acc.m) : w.concat([acc.m]);
+  f.sh.getRange(f.row, 5).setValue(w.join(","));
+  return { ok: true };
+}
+function deletePost_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const f = findById_("board", 6, b.id); if (!f) return { ok: false, error: "not_found" };
+  if (String(f.vals[1]) !== acc.m && !isAdmin_(acc)) return { ok: false, error: "forbidden" };
+  f.sh.deleteRow(f.row);
+  return { ok: true };
+}
+function createPoll_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const title = txt_(b.title, 60).trim(), cands = Array.isArray(b.cands) ? b.cands.map(String) : [];
+  const uniq = cands.filter((c, i) => /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(c) && cands.indexOf(c) === i);
+  if (!title || uniq.length < 1 || uniq.length > 20) return { ok: false, error: "invalid" };
+  appendText_("polls", [nid_(), title, acc.m, uniq.join("|"), "", now_(), txt_(b.note, 200)]);
+  return { ok: true };
+}
+function votePoll_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const f = findById_("polls", 7, b.id); if (!f) return { ok: false, error: "not_found" };
+  if (String(f.vals[4])) return { ok: false, error: "closed" };
+  const n = String(f.vals[3]).split("|").length, a = Array.isArray(b.answers) ? b.answers.map(String) : [];
+  if (a.length !== n || a.some(x => x !== "o" && x !== "t" && x !== "x")) return { ok: false, error: "invalid" };
+  const sh = sheet_("votes", HDR.votes), rows = readAll_("votes", 4);
+  for (let i = 0; i < rows.length; i++) if (String(rows[i][0]) === String(b.id) && String(rows[i][1]) === acc.m) {
+    sh.getRange(i + 2, 3, 1, 2).setNumberFormat("@").setValues([[a.join(","), now_()]]); return { ok: true };
+  }
+  appendText_("votes", [String(b.id), acc.m, a.join(","), now_()]);
+  return { ok: true };
+}
+function finalizePoll_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const f = findById_("polls", 7, b.id); if (!f) return { ok: false, error: "not_found" };
+  if (String(f.vals[2]) !== acc.m && !isAdmin_(acc)) return { ok: false, error: "forbidden" };
+  const cands = String(f.vals[3]).split("|"), c = cands[parseInt(b.index, 10)];
+  if (!c) return { ok: false, error: "invalid" };
+  f.sh.getRange(f.row, 5).setValue(c);
+  const ev = sheet_("events", ["date", "title", "time", "place", "by", "game"]), n = ev.getLastRow() + 1;
+  ev.getRange(n, 1, 1, 6).setNumberFormat("@").setValues([[c.slice(0, 10), String(f.vals[1]), c.slice(11), String(f.vals[6] || ""), String(f.vals[2]), ""]]);
+  return { ok: true };
+}
+function deletePoll_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const f = findById_("polls", 7, b.id); if (!f) return { ok: false, error: "not_found" };
+  if (String(f.vals[2]) !== acc.m && !isAdmin_(acc)) return { ok: false, error: "forbidden" };
+  f.sh.deleteRow(f.row);
+  const vs = sheet_("votes", HDR.votes), rows = readAll_("votes", 4);
+  for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][0]) === String(b.id)) vs.deleteRow(i + 2);
   return { ok: true };
 }
