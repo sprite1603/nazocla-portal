@@ -96,6 +96,7 @@ function doPost(e) {
       case "append": res = append_(b); break;
       case "setDoc": res = setDoc_(b); break;
       case "pushSub": res = pushSub_(b); break;
+      case "pushPrefs": res = pushPrefs_(b); break;
       case "pushSubs": return json_(pushSubs_(b));
       case "pushPrune": return json_(pushPrune_(b));
       case "addPost": res = addPost_(b); break;
@@ -210,6 +211,8 @@ function renameEverywhere_(mp) {
   // 投票(B列)
   const vt = sheet_("votes", HDR.votes), vm = lastCol(vt, 2);
   if (vm) vm.setNumberFormat("@").setValues(vm.getValues().map(r => [nm(r[0])]));
+  // 通知の購読・通知設定(A列)
+  ["push", "notifyprefs"].forEach(n => { const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(n); if (!sh) return; const c = lastCol(sh, 1); if (c) c.setNumberFormat("@").setValues(c.getValues().map(r => [nm(r[0])])); });
   // レーティング(A列)
   const rt = sheet_("ratings"), rm = lastCol(rt, 1);
   if (rm) rm.setValues(rm.getValues().map(r => [nm(r[0])]));
@@ -308,6 +311,7 @@ function anonTag_(name, id) {
 // ログイン中の人だけに付ける情報: 自分の匿名投稿のid、管理者には匿名投稿の投稿者
 function priv_(snap, acc) {
   snap.mine = mineOf_(snap, acc);
+  snap.notif = prefsOf_(acc.m);
   if (isAdmin_(acc)) snap.anonBy = anonWho_(snap);
 }
 function anonWho_(snap) {
@@ -345,7 +349,7 @@ function addPost_(b) {
   const id = nid_(), cands = cleanCands_(b.cands);
   appendText_("board", [id, b.anon ? anonTag_(acc.m, id) : acc.m, text, txt_(b.game, 60), "", now_(), cands.length ? "poll" : "", cands.join("|"), "", ""]);
   const who = (b.anon || isAdminName_(acc)) ? "匿名" : acc.m;
-  notify_("新しい投稿", who + ": " + (text.length > 60 ? text.slice(0, 60) + "…" : text) + (cands.length ? "(日程調整あり)" : ""), acc.m);
+  notify_("post", "新しい投稿", who + ": " + (text.length > 60 ? text.slice(0, 60) + "…" : text) + (cands.length ? "(日程調整あり)" : ""), acc.m);
   return { ok: true };
 }
 function deletePost_(b) {
@@ -417,7 +421,7 @@ function finalizePost_(b) {
   const ev = sheet_("events", EVH), n = ev.getLastRow() + 1;
   const ci = parseInt(b.index, 10), yes = readAll_("votes", 4).filter(v => String(v[0]) === String(r.f.vals[0]) && String(v[2]).split(",")[ci] === "o").map(v => String(v[1]));
   ev.getRange(n, 1, 1, 7).setNumberFormat("@").setValues([[c.slice(0, 10), String(r.f.vals[2]).slice(0, 60), c.slice(11), "", String(r.f.vals[1]).indexOf("匿名:") === 0 ? "匿名" : String(r.f.vals[1]), String(r.f.vals[3] || ""), memList_(yes.join(","))]]);
-  notify_("予定が決まりました", c.slice(0, 10).replace(/-/g, "/") + (c.slice(11) ? " " + c.slice(11) : "") + " " + String(r.f.vals[2]).slice(0, 50), "");
+  notify_("final", "予定が決まりました", c.slice(0, 10).replace(/-/g, "/") + (c.slice(11) ? " " + c.slice(11) : "") + " " + String(r.f.vals[2]).slice(0, 50), "");
   return { ok: true };
 }
 
@@ -441,14 +445,31 @@ function pushSub_(b) {
   }
   return { ok: true };
 }
+// 通知の種類ごとのオン/オフ(利用者ごと)。行がない人は全部オン
+const NOTIF_KINDS = ["post", "final"];
+function prefsMap_() {
+  const m = {}; readAll_("notifyprefs", 2).forEach(r => { m[String(r[0])] = String(r[1]) === "-" ? [] : String(r[1]).split(",").filter(Boolean); }); return m;
+}
+function prefsOf_(name) { const m = prefsMap_(); return m[name] || NOTIF_KINDS.slice(); }
+function pushPrefs_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const kinds = (Array.isArray(b.kinds) ? b.kinds : []).filter(k => NOTIF_KINDS.indexOf(k) >= 0), val = kinds.join(",") || "-";
+  const sh = sheet_("notifyprefs", ["member", "kinds"]), last = sh.getLastRow();
+  let row = 0;
+  if (last >= 2) { const rows = sh.getRange(2, 1, last - 1, 1).getValues(); for (let i = 0; i < rows.length; i++) if (String(rows[i][0]) === acc.m) { row = i + 2; break; } }
+  if (!row) { row = last < 1 ? 2 : last + 1; }
+  sh.getRange(row, 1, 1, 2).setNumberFormat("@").setValues([[acc.m, val]]);
+  return { ok: true };
+}
 function pushTokenOk_(b) { const t = PropertiesService.getScriptProperties().getProperty("PUSH_TOKEN"); return !!t && String(b.token || "") === t; }
 function pushSubs_(b) {
   if (!pushTokenOk_(b)) return { ok: false, error: "auth" };
   const raw = CacheService.getScriptCache().get("pm_" + String(b.n || ""));
   if (!raw) return { ok: false, error: "expired" };
-  const msg = JSON.parse(raw), subs = [];
+  const msg = JSON.parse(raw), subs = [], pm = prefsMap_();
   readAll_("push", 4).forEach(r => {
     if (msg.exclude && String(r[0]) === msg.exclude) return;
+    const k = pm[String(r[0])]; if (k && k.indexOf(msg.kind) < 0) return;
     try { subs.push({ m: String(r[0]), sub: JSON.parse(String(r[2])) }); } catch (e) {}
   });
   return { ok: true, subs: subs, msg: { title: msg.title, body: msg.body } };
@@ -461,12 +482,12 @@ function pushPrune_(b) {
   return { ok: true };
 }
 // 通知の内容はここに一時保存し、GitHub側には合言葉(n)だけを渡す(リポジトリが公開でも内容が見えないように)
-function notify_(title, body, excludeMember) {
+function notify_(kind, title, body, excludeMember) {
   try {
     const pat = PropertiesService.getScriptProperties().getProperty("GITHUB_PAT");
     if (!pat) return;
     const n = Utilities.getUuid();
-    CacheService.getScriptCache().put("pm_" + n, JSON.stringify({ title: title, body: body, exclude: excludeMember || "" }), 600);
+    CacheService.getScriptCache().put("pm_" + n, JSON.stringify({ kind: kind, title: title, body: body, exclude: excludeMember || "" }), 600);
     UrlFetchApp.fetch("https://api.github.com/repos/sprite1603/nazocla-portal/dispatches", {
       method: "post", muteHttpExceptions: true, contentType: "application/json",
       headers: { Authorization: "Bearer " + pat, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "nazocla-portal" },
