@@ -203,7 +203,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style></head><body>
-<header class="topbar"><div class="topbar-inner"><span class="logo">🎲</span><span class="brand">NAZOCLA Portal</span></div></header>
+<header class="topbar" id="topbar" style="cursor:pointer" role="button" aria-label="ページの先頭に戻る"><div class="topbar-inner"><span class="logo">🎲</span><span class="brand">NAZOCLA Portal</span></div></header>
 <main>
 <p id="st">読み込んでいます…</p>
 <section id="board"></section>
@@ -784,6 +784,7 @@ const s=(await reg.pushManager.getSubscription())||await reg.pushManager.subscri
 await apiPost("pushSub",Object.assign({sub:s.toJSON(),on:true,slim:true},authObj()));status("通知をオンにしました");}
 }catch(e){status("通知の設定ができませんでした"+(e&&e.code==="too_many"?"(登録できる端末は1人5台までです)":""),true);}
 busy=false;renderPushCard();};}
+$("#topbar").onclick=()=>{try{scrollTo({top:0,behavior:"smooth"});}catch(e){scrollTo(0,0);}};
 // ネイティブアプリのように、ピンチ操作・ダブルタップでの拡大縮小を無効にする
 ["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
