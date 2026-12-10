@@ -648,16 +648,21 @@ const asc=board.slice().reverse(),own=new Set();asc.forEach((p,i)=>{if(p.by===me
 return{owned:owned.length,made:made,rx:rx,nazo:nazo,kiri:own};}
 function renderAch(me,owned){const box=$("#achcard");if(!box)return;const s=achStats(me,owned);
 const G=[
-{g:"ボドゲ保有数",soon:false,list:[[1,"🎲","はじめの一個"],[5,"📦","コレクター"],[10,"🗄️","ボドゲ棚"],[20,"🏠","ボドゲ部屋"],[30,"🏰","ボドゲ城"],[50,"📚","ボドゲ図書館"]],cur:s.owned,cd:v=>v+"個持っている"},
-{g:"予定を立てた回数",soon:false,list:[[1,"📅","幹事デビュー"],[3,"📝","よく誘う人"],[5,"🗓️","企画の人"],[10,"🎪","名幹事"],[20,"👑","幹事の王"],[50,"🌟","伝説の幹事"]],cur:s.made,cd:v=>v+"回予定を立てた"},
-{g:"掲示板にリアクション",soon:false,list:[[1,"🙋","はじめてのやりたい！"],[10,"👍","ノリがいい"],[30,"🔥","盛り上げ役"],[50,"🎉","お祭り男"],[100,"💯","リアクション職人"],[300,"🚀","やりたい！の化身"]],cur:s.rx,cd:v=>v+"回リアクションした"},
-{g:"謎解き予定への参加(準備中)",soon:true,list:[[1,"🧩","謎解きデビュー"],[3,"🔍","謎解き常連"],[5,"🕵️","名探偵"],[10,"🗝️","謎解きマスター"],[20,"🏆","謎解きの神"]],cur:s.nazo,cd:v=>"謎解き予定に"+v+"回参加"}];
+{g:"ボドゲ保有数",soon:false,list:[[1,"🎲","はじめの一個"],[5,"📦","コレクター"],[10,"🗄️","ボドゲ棚"],[20,"🏠","ボドゲ部屋"],[30,"🏰","ボドゲ城"],[50,"📚","ボドゲ図書館"]],cur:s.owned,cd:v=>v+"個持っている",dt:(v,c)=>"「持っているゲーム」に"+v+"個以上のゲームを登録する。\n現在: "+c+"個"},
+{g:"予定を立てた回数",soon:false,list:[[1,"📅","幹事デビュー"],[3,"📝","よく誘う人"],[5,"🗓️","企画の人"],[10,"🎪","名幹事"],[20,"👑","幹事の王"],[50,"🌟","伝説の幹事"]],cur:s.made,cd:v=>v+"回予定を立てた",dt:(v,c)=>"予定表で、あなたが登録者になっている予定が"+v+"件以上になる。日程調整の確定で追加された予定も数えます。\n現在: "+c+"件"},
+{g:"掲示板にリアクション",soon:false,list:[[1,"🙋","はじめてのやりたい！"],[10,"👍","ノリがいい"],[30,"🔥","盛り上げ役"],[50,"🎉","お祭り男"],[100,"💯","リアクション職人"],[300,"🚀","やりたい！の化身"]],cur:s.rx,cd:v=>v+"回リアクションした",dt:(v,c)=>"掲示板の投稿に押している「やりたい！」が"+v+"個以上になる。取り消すと減ります。\n現在: "+c+"個"},
+{g:"謎解き予定への参加(準備中)",soon:true,list:[[1,"🧩","謎解きデビュー"],[3,"🔍","謎解き常連"],[5,"🕵️","名探偵"],[10,"🗝️","謎解きマスター"],[20,"🏆","謎解きの神"]],cur:s.nazo,cd:v=>"謎解き予定に"+v+"回参加",dt:(v,c)=>"「謎解き」のフラグが付いた予定のうち、日付が過ぎていて、参加メンバーに自分が入っているものが"+v+"件以上になる。\n※この集計は準備中で、まだ数えていません。"}];
 const K={1:["✨","記念すべき最初の投稿"],10:["🔟","10番目の投稿"],50:["🎯","50番目の投稿"],100:["💎","100番目の投稿"],200:["🥇","200番目の投稿"],300:["🌈","300番目の投稿"],500:["🪐","500番目の投稿"],1000:["👑","1000番目の投稿"]};
 let got=0,all=0;
-const tile=(ok,ic,nm,cd)=>{all++;if(ok)got++;return'<div class="bdg'+(ok?'':' off')+'"><div class="bdg-ic">'+(ok?ic:'🔒')+'</div><div class="bdg-nm">'+esc(nm)+'</div><div class="bdg-cd">'+esc(cd)+'</div></div>';};
-const body=G.map(c=>'<div class="bgrp">'+esc(c.g)+'</div><div class="bgrid">'+c.list.map(t=>tile(c.cur>=t[0],t[1],t[2],c.cd(t[0]))).join("")+'</div>').join("")
-+'<div class="bgrp">キリ番の投稿</div><div class="bgrid">'+ACH_KIRI.map(k=>tile(s.kiri.has(k),K[k][0],k===1?"最初の投稿":k+"番目",K[k][1])).join("")+'</div>';
-box.innerHTML='<div style="display:flex;align-items:baseline;justify-content:space-between"><div style="font-size:.95rem;font-weight:800">🏆 実績バッジ</div><div style="font-size:.8rem;color:var(--mute)">獲得 '+got+' / '+all+'</div></div>'+body;}
+const AD=[];
+const tile=(ok,ic,nm,cd,dt)=>{all++;if(ok)got++;AD.push({ok:ok,ic:ic,nm:nm,cd:cd,dt:dt});return'<div class="bdg'+(ok?'':' off')+'" data-i="'+(AD.length-1)+'" role="button" tabindex="0" aria-label="'+esc(nm)+'の獲得条件を見る"><div class="bdg-ic">'+(ok?ic:'🔒')+'</div><div class="bdg-nm">'+esc(nm)+'</div><div class="bdg-cd">'+esc(cd)+'</div></div>';};
+const body=G.map(c=>'<div class="bgrp">'+esc(c.g)+'</div><div class="bgrid">'+c.list.map(t=>tile(c.cur>=t[0],t[1],t[2],c.cd(t[0]),c.dt(t[0],c.cur))).join("")+'</div>').join("")
++'<div class="bgrp">キリ番の投稿</div><div class="bgrid">'+ACH_KIRI.map(k=>tile(s.kiri.has(k),K[k][0],k===1?"最初の投稿":k+"番目",K[k][1],"掲示板全体で、あなたの投稿(匿名投稿も含む)が古い順に"+k+"番目になる。\n※古い投稿が削除されると番号が繰り上がるため、獲得が外れることがあります。")).join("")+'</div>';
+box.innerHTML='<div style="display:flex;align-items:baseline;justify-content:space-between"><div style="font-size:.95rem;font-weight:800">🏆 実績バッジ</div><div style="font-size:.8rem;color:var(--mute)">獲得 '+got+' / '+all+'</div></div>'+body;
+box.querySelectorAll(".bdg").forEach(el=>{const open=()=>showBadgePopup(AD[+el.dataset.i]);el.onclick=open;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}};});}
+function showBadgePopup(b){const ovl=document.createElement("div");ovl.className="ovl";
+ovl.innerHTML='<div class="pop" role="dialog" aria-label="'+esc(b.nm)+'" style="text-align:center"><div class="bdg'+(b.ok?'':' off')+'" style="border:0;background:none;padding:0"><div class="bdg-ic" style="width:72px;height:72px;font-size:2.2rem;margin:0 auto">'+(b.ok?b.ic:'🔒')+'</div></div><h3 style="margin:10px 0 2px">'+esc(b.nm)+'</h3><p style="margin:0 0 10px;font-size:.8rem;font-weight:700;color:'+(b.ok?'var(--acc2)':'var(--mute)')+'">'+(b.ok?'🏆 獲得済み':'未獲得')+'</p><p style="margin:0 0 4px;font-size:.78rem;color:var(--mute)">獲得条件</p><p style="margin:0 0 14px;font-size:.88rem;line-height:1.7;white-space:pre-line;text-align:left;word-break:break-word">'+esc(b.dt)+'</p><button class="btn sub pclose" type="button" style="width:100%">閉じる</button></div>';
+document.body.appendChild(ovl);const close=()=>ovl.remove();ovl.querySelector(".pclose").onclick=close;ovl.onclick=e=>{if(e.target===ovl)close();};}
 // ---- プッシュ通知(スマホへの通知) ----
 function pushSupported(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&!!(window.APP_CONFIG&&window.APP_CONFIG.vapidKey);}
 function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
