@@ -38,7 +38,9 @@ animation:bgfloat 26s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){body::before{animation:none}}
 #ldr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 76px);transform:translate(-50%,-8px);z-index:80;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 16px 10px;border-radius:22px;background:var(--card2);border:1px solid var(--line);box-shadow:0 10px 28px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 #ldr.show{opacity:1;transform:translate(-50%,0)}
-#ldr img{width:88px;height:88px;object-fit:contain;display:block;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.55))}
+@keyframes rainbow{from{filter:hue-rotate(0deg) saturate(1.15) drop-shadow(0 0 1.5px rgba(255,255,255,.55))}to{filter:hue-rotate(360deg) saturate(1.15) drop-shadow(0 0 1.5px rgba(255,255,255,.55))}}
+.rb{width:88px;height:88px;object-fit:contain;display:block;animation:rainbow 2.4s linear infinite}
+@media(prefers-reduced-motion:reduce){.rb{animation:none}}
 #ldr span{font-size:.74rem;font-weight:700;color:var(--mute)}
 .topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:linear-gradient(180deg,#0d1730,#0b1220 90%);border-bottom:1px solid var(--line);padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .topbar-inner{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px}
@@ -209,7 +211,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 </style></head><body>
 <header class="topbar" id="topbar" style="cursor:pointer" role="button" aria-label="ページの先頭に戻る"><div class="topbar-inner"><span class="logo">🎲</span><span class="brand">NAZOCLA Portal</span></div></header>
 <main>
-<div id="ldr" class="show" role="status" aria-live="polite"><img src="loading.webp" alt="" width="88" height="88"><span>読み込んでいます…</span></div>
+<div id="ldr" class="show" role="status" aria-live="polite"><img class="rb" src="loading.webp" alt="" width="88" height="88"><span>読み込んでいます…</span></div>
 <p id="st">読み込んでいます…</p>
 <section id="board"></section>
 <section id="rank" hidden></section>
@@ -373,7 +375,7 @@ let myEdit=false;
 let kFactor=24;
 let lockEl=null;
 function lockUI(msg){if(lockEl)lockEl.remove();lockEl=document.createElement("div");lockEl.className="lock";
-lockEl.innerHTML='<div class="box"><img src="loading.webp" alt="" width="88" height="88" style="width:88px;height:88px;object-fit:contain;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.55))"><span>'+esc(msg)+'</span></div>';document.body.appendChild(lockEl);}
+lockEl.innerHTML='<div class="box"><img class="rb" src="loading.webp" alt="" width="88" height="88"><span>'+esc(msg)+'</span></div>';document.body.appendChild(lockEl);}
 function unlockUI(){if(lockEl){lockEl.remove();lockEl=null;}}
 function animateNum(el,from,to,ms){const t0=performance.now();
 function step(t){const p=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-p,3);el.textContent=Math.round(from+(to-from)*e);if(p<1)requestAnimationFrame(step);}
