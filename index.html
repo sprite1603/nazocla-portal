@@ -681,6 +681,10 @@ box.innerHTML='<div class="calhead"><button type="button" class="btn sub" id="cp
 const go=n=>{calMonth=new Date(y,mo+n,1);renderCal(box);};
 $("#evbulk").onclick=showCalBulkPopup;
 $("#cprev").onclick=()=>go(-1);$("#cnext").onclick=()=>go(1);
+{const g=box.querySelector(".calgrid");let sx=0,sy=0,ok=false;
+g.style.touchAction="pan-y";
+g.addEventListener("touchstart",e=>{ok=e.touches.length===1;sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+g.addEventListener("touchend",e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){go(dx<0?1:-1);}},{passive:true});}
 box.querySelectorAll(".cd[data-d]").forEach(b=>b.onclick=()=>{calSel=b.dataset.d;renderCal(box);});
 box.querySelectorAll(".upev").forEach(b=>b.onclick=()=>{calSel=b.dataset.d;const d=new Date(calSel+"T00:00:00");calMonth=new Date(d.getFullYear(),d.getMonth(),1);renderCal(box);});
 box.querySelectorAll(".evcal").forEach(b=>b.onclick=()=>{const e=events.find(x=>x.row===+b.dataset.row);if(e)showCalAddPopup(e);});
