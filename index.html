@@ -43,7 +43,10 @@ animation:bgfloat 26s ease-in-out infinite alternate}
 main{max-width:720px;margin:0 auto;padding:16px 16px 24px}
 h1{font-size:1.5rem;margin:0 0 4px}
 h2{font-family:"Zen Kaku Gothic New",sans-serif;font-size:1rem;font-weight:700;margin:24px 0 8px;display:flex;align-items:center;gap:6px}
-#st{color:var(--mute);font-size:.85rem;margin:0 0 14px}#st.err{color:var(--bad)}#st:empty{display:none}
+#st{color:var(--mute);font-size:.85rem;margin:0 0 14px}#st.err{color:var(--bad)}#st:empty{display:none}#st{display:none}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:90;max-width:min(92vw,420px);padding:12px 18px;border-radius:14px;background:var(--card2);color:var(--ink);border:1px solid var(--acc);box-shadow:0 10px 30px rgba(0,0,0,.55);font-size:.88rem;line-height:1.5;text-align:center;overflow-wrap:anywhere;transform:translate(-50%,-160%);opacity:0;transition:transform .28s cubic-bezier(.2,.9,.3,1),opacity .2s;pointer-events:none}
+#toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+#toast.err{border-color:var(--bad);color:#ffd5d5}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);align-items:flex-end;background:#0a1220;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
 .tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;border-radius:10px;padding:6px 2px;font:inherit;color:var(--mute);cursor:pointer;white-space:nowrap}
 .tabbar button .ti{font-size:1.15rem;line-height:1}
@@ -206,7 +209,11 @@ const $=s=>document.querySelector(s);
 // db.doc() のパスは英数字と _ - . ~ : @ + のみ許可されるため、日本語名などは安全なID(base64url)に変換する。
 function safeId(s){return btoa(unescape(encodeURIComponent(String(s)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function status(t,err){const e=$("#st");e.textContent=t;e.className=err?"err":"";}
+let toastT=null;
+function status(t,err){const e=$("#st");e.textContent=t;e.className=err?"err":"";if(!t)return;
+let el=$("#toast");if(!el){el=document.createElement("div");el.id="toast";el.setAttribute("role","status");el.setAttribute("aria-live","polite");el.onclick=()=>el.classList.remove("show");document.body.appendChild(el);}
+el.textContent=t;el.classList.toggle("err",!!err);void el.offsetWidth;el.classList.add("show");
+clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("show"),err?6000:2800);}
 function fail(e){const admin=isAdmin();
 if(e&&(e.code==="auth"||e.code==="forbidden")){status(e.code==="auth"?"ログイン情報を確認できませんでした。いちど「ログアウト」して、ログインし直してください。("+e.message+")":"この操作を行う権限がありません。",true);return;}
 if(e&&e.message&&!e.code){status("通信できませんでした。しばらくしてからもう一度お試しください。("+e.message+")",true);return;}
