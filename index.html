@@ -113,7 +113,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 form{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px}
 form>*{min-width:0}
 .cand{display:grid;gap:6px;margin-top:4px}
-.cand input[type=date],.cand input[type=time]{min-width:0;width:100%;box-sizing:border-box}
+.cand input[type=date],.cand input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;width:100%;max-width:100%;box-sizing:border-box;min-height:2.6em;overflow:hidden;text-align:left}
+.cand input::-webkit-date-and-time-value{text-align:left;min-width:0}
+.cand .r2>*{min-width:0}
 .cand .r2{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:6px;align-items:center}
 label{font-size:.85rem;color:var(--mute);display:grid;gap:4px}
 input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
