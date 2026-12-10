@@ -692,8 +692,8 @@ if(typeof Notification!=="undefined"&&Notification.permission==="denied"){put('<
 put('<p style="margin:0;color:var(--mute);font-size:.82rem">確認しています…</p>');
 const sub=await pushSubNow();const on=!!sub&&Notification.permission==="granted";
 if(!$("#pushcard"))return;
-put('<p style="margin:0 0 8px;color:var(--mute);font-size:.82rem;line-height:1.6">'+(on?'この端末への通知はオンです。新しい投稿や、日程が決まったときに届きます。':'新しい投稿や、日程が決まったときに、この端末へ通知します。')+'</p><button class="btn'+(on?' sub':'')+'" id="pushbtn" style="width:100%">'+(on?'この端末の通知をオフにする':'通知をオンにする')+'</button>');
-$("#pushbtn").onclick=async()=>{if(busy)return;busy=true;$("#pushbtn").disabled=true;
+put('<div class="toggle-row" style="padding:4px 0"><span class="tlabel" style="color:var(--ink)"><b style="font-size:.88rem">この端末で通知を受け取る</b><br><span style="color:var(--mute);font-size:.75rem">'+(on?'オンです。この端末に通知が届きます。':'オンにすると、この端末に通知が届きます。')+'</span></span><label class="toggle"><input type="checkbox" id="pushbtn"'+(on?' checked':'')+'><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>');
+$("#pushbtn").onchange=async()=>{if(busy){renderPushCard();return;}busy=true;$("#pushbtn").disabled=true;
 try{if(on){const s=await pushSubNow();if(s){await apiPost("pushSub",Object.assign({sub:s.toJSON(),on:false,slim:true},authObj()));await s.unsubscribe();}status("通知をオフにしました");}
 else{const perm=await Notification.requestPermission();if(perm!=="granted"){status("通知が許可されませんでした",true);busy=false;renderPushCard();return;}
 const reg=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;
