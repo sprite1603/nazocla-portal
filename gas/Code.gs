@@ -6,8 +6,10 @@
 const TZ = Session.getScriptTimeZone();
 const TEXT_SHEETS = { board: 10, votes: 4 };
 const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions"], votes: ["pollId", "member", "answers", "at"] };
-const COLS = { members: 7, matches: 3, games: 4, ratings: 5, accounts: 3, events: 7 };
-const EVH = ["date", "title", "time", "place", "by", "game", "members"];
+const COLS = { members: 7, matches: 3, games: 4, ratings: 5, accounts: 3, events: 8 };
+const EVH = ["date", "title", "time", "place", "by", "game", "members", "tag"];
+const EV_TAGS = ["謎解き公演", "持ち帰り謎", "ボードゲーム", "マダミス", "旅行", "その他"];
+function cleanTag_(x) { x = String(x == null ? "" : x).trim(); return EV_TAGS.indexOf(x) >= 0 ? x : ""; }
 function memList_(x) {
   const names = memberRows_().map(m => m.name), seen = {};
   return String(x == null ? "" : x).split(/[,、|]/).map(t => t.trim()).filter(t => t && names.indexOf(t) >= 0 && !seen[t] && (seen[t] = 1)).join(",");
@@ -68,7 +70,7 @@ function core_() {
   const core = {
     members: readAll_("members", 7), matches: readAll_("matches", 3), games: readAll_("games", 4),
     ratings: readAll_("ratings", 5), accounts: readAll_("accounts", 3).map(r => [r[0], "", r[2]]), // パスワードは返さない
-    events: readAll_("events", 7), board: readAll_("board", 10), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
+    events: readAll_("events", 8), board: readAll_("board", 10), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
   };
   try { const s = JSON.stringify(core); if (s.length < 90000) cache.put("core", s, 600); } catch (e) {}
   return core;
@@ -223,11 +225,11 @@ function append_(b) {
   if (b.sheet !== "matches" && b.sheet !== "games" && b.sheet !== "events") return { ok: false, error: "forbidden" };
   const cols = Array.isArray(b.cols) ? b.cols.slice(0, COLS[b.sheet]).map(x => (typeof x === "string" && /^[=+\-@]/.test(x) ? "'" + x : x)) : [];
   if (!cols.length || !cols[0]) return { ok: false, error: "invalid" };
-  if (b.sheet === "events") { cols[0] = String(cols[0] || ""); while (cols.length < 7) cols.push(""); cols[4] = acc.m; cols[6] = memList_(cols[6]); if (!/^\d{4}-\d{2}-\d{2}$/.test(cols[0]) || !cols[1]) return { ok: false, error: "invalid" }; }
+  if (b.sheet === "events") { cols[0] = String(cols[0] || ""); while (cols.length < 8) cols.push(""); cols[4] = acc.m; cols[6] = memList_(cols[6]); cols[7] = cleanTag_(cols[7]); if (!/^\d{4}-\d{2}-\d{2}$/.test(cols[0]) || !cols[1]) return { ok: false, error: "invalid" }; }
   const sh = sheet_(b.sheet, b.sheet === "events" ? EVH : null), last = sh.getLastRow();
   let n = 1;
   if (last >= 1) { const a = sh.getRange(1, 1, last, 1).getValues(); for (let i = a.length - 1; i >= 0; i--) if (String(a[i][0]) !== "") { n = i + 2; break; } }
-  if (b.sheet === "events") sh.getRange(n, 1, 1, 7).setNumberFormat("@");
+  if (b.sheet === "events") sh.getRange(n, 1, 1, 8).setNumberFormat("@");
   sh.getRange(n, 1, 1, cols.length).setValues([cols]);
   return { ok: true, row: n };
 }
@@ -273,8 +275,8 @@ function editEvent_(b) {
   if (c.err) return { ok: false, error: c.err };
   const date = String(b.date || ""), title = clean_(b.title);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !title) return { ok: false, error: "invalid" };
-  c.sh.getRange(c.row, 1, 1, 7).setNumberFormat("@");
-  c.sh.getRange(c.row, 1, 1, 7).setValues([[date, title, clean_(b.time), clean_(b.place), c.by, clean_(b.game), memList_(b.members)]]);
+  c.sh.getRange(c.row, 1, 1, 8).setNumberFormat("@");
+  c.sh.getRange(c.row, 1, 1, 8).setValues([[date, title, clean_(b.time), clean_(b.place), c.by, clean_(b.game), memList_(b.members), cleanTag_(b.tag)]]);
   return { ok: true };
 }
 function deleteEvent_(b) {
@@ -435,7 +437,7 @@ function finalizePost_(b) {
   r.f.sh.getRange(r.f.row, 9).setNumberFormat("@").setValue(c);
   const ev = sheet_("events", EVH), n = ev.getLastRow() + 1;
   const ci = parseInt(b.index, 10), yes = readAll_("votes", 4).filter(v => String(v[0]) === String(r.f.vals[0]) && String(v[2]).split(",")[ci] === "o").map(v => String(v[1]));
-  ev.getRange(n, 1, 1, 7).setNumberFormat("@").setValues([[c.slice(0, 10), String(r.f.vals[2]).slice(0, 60), c.slice(11), "", String(r.f.vals[1]).indexOf("匿名:") === 0 ? "匿名" : String(r.f.vals[1]), String(r.f.vals[3] || ""), memList_(yes.join(","))]]);
+  ev.getRange(n, 1, 1, 8).setNumberFormat("@").setValues([[c.slice(0, 10), String(r.f.vals[2]).slice(0, 60), c.slice(11), "", String(r.f.vals[1]).indexOf("匿名:") === 0 ? "匿名" : String(r.f.vals[1]), String(r.f.vals[3] || ""), memList_(yes.join(",")), ""]]);
   notify_("final", "予定が決まりました", c.slice(0, 10).replace(/-/g, "/") + (c.slice(11) ? " " + c.slice(11) : "") + " " + String(r.f.vals[2]).slice(0, 50), "");
   return { ok: true };
 }
