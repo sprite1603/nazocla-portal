@@ -111,6 +111,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .prow2 .nm{flex:1;font-weight:700}
 .pophist{max-height:38vh;overflow-y:auto;margin-top:10px}
 form{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px}
+@keyframes calnext{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
+@keyframes calprev{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}
+.calgrid.anext,.calhead b.anext{animation:calnext .28s cubic-bezier(.2,.8,.3,1)}
+.calgrid.aprev,.calhead b.aprev{animation:calprev .28s cubic-bezier(.2,.8,.3,1)}
+@media(prefers-reduced-motion:reduce){.calgrid,.calhead b{animation:none!important}}
 form>*{min-width:0}
 .cand{display:grid;gap:6px;margin-top:4px}
 .cand input[type=date],.cand input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;width:100%;max-width:100%;box-sizing:border-box;min-height:2.6em;overflow:hidden;text-align:left}
@@ -217,7 +222,7 @@ const EV_TAGS=["謎解き公演","持ち帰り謎","ボードゲーム","マダ�
 const TAG_COL={"謎解き公演":"#b794f6","持ち帰り謎":"#f6ad55","ボードゲーム":"#5fd38d","マダミス":"#f56a7a","旅行":"#63b3ed","その他":"#a0aec0"};
 const tagVar=t=>'--tc:'+(TAG_COL[t]||"#a0aec0");
 const tagBadge=t=>t?' <span class="tagb" style="'+tagVar(t)+'">'+esc(t)+'</span>':'';
-let events=[],board=[],votes=[],calMonth=null,calSel="",dbc=null,assetsC=null,members=[],matches=[],accounts=[],games=[],gameMeta={},busy=false;
+let calAnim="",events=[],board=[],votes=[],calMonth=null,calSel="",dbc=null,assetsC=null,members=[],matches=[],accounts=[],games=[],gameMeta={},busy=false;
 let profiles={}; // profiles: memberName -> {iconUrl}
 let gameIcons={}; // gameIcons: gameName -> {iconUrl}
 function curUser(){return localStorage.getItem("bg_user")||null;}
@@ -678,7 +683,8 @@ box.innerHTML='<div class="calhead"><button type="button" class="btn sub" id="cp
 +'<div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px"><h2 style="margin:0">'+esc(calSel.replace(/-/g,"/"))+'('+wd+')の予定</h2><button type="button" class="btn" id="evadd" style="padding:6px 12px;font-size:.85rem">＋ 追加</button></div>'
 +(dayEv.length?dayEv.map(e=>evCard(e,me)).join(""):'<p class="empty" style="padding:8px 0">この日の予定はありません。</p>')
 +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>これからの予定</h2><button type="button" class="btn sub" id="evbulk" style="padding:6px 10px;font-size:.78rem;white-space:nowrap">📲 まとめて追加</button></div>'+(up.length?up.map(e=>'<div class="card clk upev" data-d="'+e.date+'" style="margin-bottom:6px;padding:10px 14px"><b>'+esc(e.date.slice(5).replace("-","/"))+' '+(e.time?esc(e.time)+' ':'')+esc(e.title)+'</b>'+tagBadge(e.tag)+(e.place?'<p style="margin:2px 0;font-size:.8rem">📍 '+esc(e.place)+'</p>':'')+'</div>').join(""):'<p class="empty" style="padding:8px 0">今後の予定はまだありません。</p>');
-const go=n=>{calMonth=new Date(y,mo+n,1);renderCal(box);};
+const go=n=>{calMonth=new Date(y,mo+n,1);calAnim=n>0?"anext":"aprev";renderCal(box);};
+if(calAnim){box.querySelectorAll(".calgrid,.calhead b").forEach(x=>x.classList.add(calAnim));calAnim="";}
 $("#evbulk").onclick=showCalBulkPopup;
 $("#cprev").onclick=()=>go(-1);$("#cnext").onclick=()=>go(1);
 {const g=box.querySelector(".calgrid");let sx=0,sy=0,ok=false;
