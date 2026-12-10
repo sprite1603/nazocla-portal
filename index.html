@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>NAZOCLA Portal</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,7 +21,7 @@
   color-scheme:dark;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
 }
-html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 52px)}
+html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 52px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Maru Gothic",system-ui,sans-serif;line-height:1.6;padding-bottom:calc(64px + env(safe-area-inset-bottom,0px));position:relative}
 body::before{content:"";position:fixed;inset:-15%;z-index:-1;pointer-events:none;
 background:
@@ -784,6 +784,8 @@ const s=(await reg.pushManager.getSubscription())||await reg.pushManager.subscri
 await apiPost("pushSub",Object.assign({sub:s.toJSON(),on:true,slim:true},authObj()));status("通知をオンにしました");}
 }catch(e){status("通知の設定ができませんでした"+(e&&e.code==="too_many"?"(登録できる端末は1人5台までです)":""),true);}
 busy=false;renderPushCard();};}
+// ネイティブアプリのように、ピンチ操作・ダブルタップでの拡大縮小を無効にする
+["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 // ホーム画面に追加したアプリ(スタンドアロン)では引っ張って更新が効かないので、自前で用意する
 (function(){if(!isStandalone())return;
