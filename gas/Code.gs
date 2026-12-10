@@ -337,7 +337,7 @@ function mineOf_(snap, acc) { return (snap.board || []).filter(r => String(r[1])
 function isOwner_(by, id, acc) { by = String(by); return by === acc.m || by === anonTag_(acc.m, id); }
 function cleanCands_(cands) {
   cands = Array.isArray(cands) ? cands.map(String) : [];
-  return cands.filter((c, i) => /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(c) && cands.indexOf(c) === i).slice(0, 20);
+  return cands.filter((c, i) => /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(-\d{2}:\d{2})?)?$/.test(c) && cands.indexOf(c) === i).slice(0, 20);
 }
 function postOf_(b, acc, needOwner) {
   const f = findById_("board", 11, b.id);
