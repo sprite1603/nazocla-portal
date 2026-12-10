@@ -375,7 +375,22 @@ function reactPost_(b) {
   R[b.emoji] = list.indexOf(acc.m) >= 0 ? list.filter(x => x !== acc.m) : list.concat([acc.m]);
   if (!R[b.emoji].length) delete R[b.emoji];
   r.f.sh.getRange(r.f.row, 10).setValue(JSON.stringify(R));
+  if (R[b.emoji] && R[b.emoji].indexOf(acc.m) >= 0) notifyReact_(r.f.vals, acc, b.emoji);
   return { ok: true };
+}
+// 自分の投稿にリアクションがついたことを、投稿者に通知する(自分自身のリアクション・短時間の連打は除く)
+function notifyReact_(vals, acc, emoji) {
+  try {
+    const id = String(vals[0]), by = String(vals[1]);
+    let owner = by;
+    if (by.indexOf("匿名:") === 0) { owner = ""; memberRows_().some(m => { if (anonTag_(m.name, id) === by) { owner = m.name; return true; } return false; }); }
+    if (!owner || owner === acc.m) return;
+    const cache = CacheService.getScriptCache(), key = "rxn_" + id + "_" + Utilities.base64EncodeWebSafe(acc.m).slice(0, 40);
+    if (cache.get(key)) return;
+    cache.put(key, "1", 600);
+    const who = isAdminName_(acc) ? "だれか" : acc.m + "さん", t = String(vals[2] || ""), brief = t.length > 40 ? t.slice(0, 40) + "…" : t;
+    notify_("react", "リアクション", who + "があなたの投稿に" + emoji + "しました: " + brief, "", owner);
+  } catch (e) {}
 }
 // 投稿者(または管理者)が日程調整を始める: ステータスを「日程調整中」にして候補日を登録する
 function startPoll_(b) {
@@ -446,7 +461,7 @@ function pushSub_(b) {
   return { ok: true };
 }
 // 通知の種類ごとのオン/オフ(利用者ごと)。行がない人は全部オン
-const NOTIF_KINDS = ["post", "final"];
+const NOTIF_KINDS = ["post", "final", "react"];
 function prefsMap_() {
   const m = {}; readAll_("notifyprefs", 2).forEach(r => { m[String(r[0])] = String(r[1]) === "-" ? [] : String(r[1]).split(",").filter(Boolean); }); return m;
 }
@@ -469,6 +484,7 @@ function pushSubs_(b) {
   const msg = JSON.parse(raw), subs = [], pm = prefsMap_();
   readAll_("push", 4).forEach(r => {
     if (msg.exclude && String(r[0]) === msg.exclude) return;
+    if (msg.only && String(r[0]) !== msg.only) return;
     const k = pm[String(r[0])]; if (k && k.indexOf(msg.kind) < 0) return;
     try { subs.push({ m: String(r[0]), sub: JSON.parse(String(r[2])) }); } catch (e) {}
   });
@@ -482,12 +498,12 @@ function pushPrune_(b) {
   return { ok: true };
 }
 // 通知の内容はここに一時保存し、GitHub側には合言葉(n)だけを渡す(リポジトリが公開でも内容が見えないように)
-function notify_(kind, title, body, excludeMember) {
+function notify_(kind, title, body, excludeMember, onlyMember) {
   try {
     const pat = PropertiesService.getScriptProperties().getProperty("GITHUB_PAT");
     if (!pat) return;
     const n = Utilities.getUuid();
-    CacheService.getScriptCache().put("pm_" + n, JSON.stringify({ kind: kind, title: title, body: body, exclude: excludeMember || "" }), 600);
+    CacheService.getScriptCache().put("pm_" + n, JSON.stringify({ kind: kind, title: title, body: body, exclude: excludeMember || "", only: onlyMember || "" }), 600);
     UrlFetchApp.fetch("https://api.github.com/repos/sprite1603/nazocla-portal/dispatches", {
       method: "post", muteHttpExceptions: true, contentType: "application/json",
       headers: { Authorization: "Bearer " + pat, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "nazocla-portal" },
