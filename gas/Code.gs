@@ -4,8 +4,8 @@
  * セットアップ手順は README.md を参照してください。
  */
 const TZ = Session.getScriptTimeZone();
-const TEXT_SHEETS = { board: 10, votes: 4 };
-const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions"], votes: ["pollId", "member", "answers", "at"] };
+const TEXT_SHEETS = { board: 11, votes: 4 };
+const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions", "tag"], votes: ["pollId", "member", "answers", "at"] };
 const COLS = { members: 7, matches: 3, games: 4, ratings: 5, accounts: 3, events: 8 };
 const EVH = ["date", "title", "time", "place", "by", "game", "members", "tag"];
 const EV_TAGS = ["謎解き公演", "持ち帰り謎", "ボードゲーム", "マダミス", "旅行", "その他"];
@@ -70,7 +70,7 @@ function core_() {
   const core = {
     members: readAll_("members", 7), matches: readAll_("matches", 3), games: readAll_("games", 4),
     ratings: readAll_("ratings", 5), accounts: readAll_("accounts", 3).map(r => [r[0], "", r[2]]), // パスワードは返さない
-    events: readAll_("events", 8), board: readAll_("board", 10), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
+    events: readAll_("events", 8), board: readAll_("board", 11), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
   };
   try { const s = JSON.stringify(core); if (s.length < 90000) cache.put("core", s, 600); } catch (e) {}
   return core;
@@ -340,7 +340,7 @@ function cleanCands_(cands) {
   return cands.filter((c, i) => /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(c) && cands.indexOf(c) === i).slice(0, 20);
 }
 function postOf_(b, acc, needOwner) {
-  const f = findById_("board", 10, b.id);
+  const f = findById_("board", 11, b.id);
   if (!f) return { err: { ok: false, error: "not_found" } };
   if (needOwner && !isOwner_(f.vals[1], f.vals[0], acc) && !isAdmin_(acc)) return { err: { ok: false, error: "forbidden" } };
   return { f: f };
@@ -349,7 +349,7 @@ function addPost_(b) {
   const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
   const text = txt_(b.text, 300).trim(); if (!text) return { ok: false, error: "invalid" };
   const id = nid_(), cands = cleanCands_(b.cands);
-  appendText_("board", [id, b.anon ? anonTag_(acc.m, id) : acc.m, text, txt_(b.game, 60), "", now_(), cands.length ? "poll" : "", cands.join("|"), "", ""]);
+  appendText_("board", [id, b.anon ? anonTag_(acc.m, id) : acc.m, text, txt_(b.game, 60), "", now_(), cands.length ? "poll" : "", cands.join("|"), "", "", cands.length ? cleanTag_(b.tag) : ""]);
   const who = (b.anon || isAdminName_(acc)) ? "匿名" : acc.m;
   notify_("post", "新しい投稿", who + ": " + (text.length > 60 ? text.slice(0, 60) + "…" : text) + (cands.length ? "(日程調整あり)" : ""), acc.m);
   return { ok: true };
@@ -403,6 +403,7 @@ function startPoll_(b) {
   if (uniq.length < 1) return { ok: false, error: "invalid" };
   deleteVotes_(b.id);
   r.f.sh.getRange(r.f.row, 7, 1, 3).setNumberFormat("@").setValues([["poll", uniq.join("|"), ""]]);
+  r.f.sh.getRange(r.f.row, 11).setNumberFormat("@").setValue(cleanTag_(b.tag));
   return { ok: true };
 }
 function cancelPoll_(b) {
@@ -437,7 +438,7 @@ function finalizePost_(b) {
   r.f.sh.getRange(r.f.row, 9).setNumberFormat("@").setValue(c);
   const ev = sheet_("events", EVH), n = ev.getLastRow() + 1;
   const ci = parseInt(b.index, 10), yes = readAll_("votes", 4).filter(v => String(v[0]) === String(r.f.vals[0]) && String(v[2]).split(",")[ci] === "o").map(v => String(v[1]));
-  ev.getRange(n, 1, 1, 8).setNumberFormat("@").setValues([[c.slice(0, 10), String(r.f.vals[2]).slice(0, 60), c.slice(11), "", String(r.f.vals[1]).indexOf("匿名:") === 0 ? "匿名" : String(r.f.vals[1]), String(r.f.vals[3] || ""), memList_(yes.join(",")), ""]]);
+  ev.getRange(n, 1, 1, 8).setNumberFormat("@").setValues([[c.slice(0, 10), String(r.f.vals[2]).slice(0, 60), c.slice(11), "", String(r.f.vals[1]).indexOf("匿名:") === 0 ? "匿名" : String(r.f.vals[1]), String(r.f.vals[3] || ""), memList_(yes.join(",")), cleanTag_(r.f.vals[10])]]);
   notify_("final", "予定が決まりました", c.slice(0, 10).replace(/-/g, "/") + (c.slice(11) ? " " + c.slice(11) : "") + " " + String(r.f.vals[2]).slice(0, 50), "");
   return { ok: true };
 }
