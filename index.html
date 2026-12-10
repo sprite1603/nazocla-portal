@@ -752,7 +752,7 @@ function b64uToBytes(s){const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replac
 async function pushSubNow(){try{const reg=await navigator.serviceWorker.getRegistration();return reg?await reg.pushManager.getSubscription():null;}catch(e){return null;}}
 async function renderPushCard(){const box=$("#pushcard");if(!box)return;
 const head='<div style="font-size:.85rem;font-weight:700;margin-bottom:6px">🔔 通知</div>';
-const put=html=>{box.innerHTML=head+html+'<div style="text-align:left;margin:2px 0 0"><button type="button" id="a2hs" style="background:none;border:0;color:var(--mute);font:inherit;font-size:.74rem;display:inline-flex;align-items:center;gap:5px;cursor:pointer;padding:6px 0"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="currentColor"/></svg>ホーム画面への追加方法</button></div><div id="notifbody"></div>';$("#a2hs").onclick=showA2hsPopup;renderNotifPrefs();};
+const put=html=>{box.innerHTML=head+html+'<div style="text-align:left;margin:2px 0 0"><button type="button" id="a2hs" style="background:none;border:0;color:var(--mute);font:inherit;font-size:.74rem;display:inline-flex;align-items:center;gap:5px;cursor:pointer;padding:6px 0"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="currentColor"/></svg>ホーム画面への追加方法</button><button type="button" id="hptest" style="background:none;border:0;color:var(--mute);font:inherit;font-size:.74rem;cursor:pointer;padding:6px 0;margin-left:14px">📳 振動テスト</button></div><div id="notifbody"></div>';$("#a2hs").onclick=showA2hsPopup;$("#hptest").onclick=()=>{const ok=tick(40);status(ok?"振動しました(Android)":"振動を試しました(iPhoneは触覚のみ・音なし)");};renderNotifPrefs();};
 if(isIOS()&&!isStandalone()){put('<p style="margin:0;color:var(--mute);font-size:.82rem;line-height:1.6">iPhoneでは、Safariの共有ボタンから「ホーム画面に追加」したあと、ホーム画面のアイコンからこのサイトを開くと、ここで通知をオンにできます。</p>');return;}
 if(!pushSupported()){put('<p style="margin:0;color:var(--mute);font-size:.82rem">このブラウザでは通知を使えません。</p>');return;}
 if(typeof Notification!=="undefined"&&Notification.permission==="denied"){put('<p style="margin:0;color:var(--mute);font-size:.82rem;line-height:1.6">通知がブロックされています。端末やブラウザの設定で、このサイトの通知を許可してください。</p>');return;}
@@ -769,13 +769,13 @@ await apiPost("pushSub",Object.assign({sub:s.toJSON(),on:true,slim:true},authObj
 }catch(e){status("通知の設定ができませんでした"+(e&&e.code==="too_many"?"(登録できる端末は1人5台までです)":""),true);}
 busy=false;renderPushCard();};}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+// 触覚フィードバック: Androidは振動API、iPhoneは(iOS 17.4以降)スイッチ型チェックボックスの切り替えで軽い振動が出る
+function tick(n){let ok=false;try{ok=!!(navigator.vibrate&&navigator.vibrate(n||25));}catch(e){}if(ok)return true;
+try{const l=document.createElement("label");l.setAttribute("aria-hidden","true");l.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:.02";const i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");i.tabIndex=-1;l.appendChild(i);document.body.appendChild(l);l.click();setTimeout(()=>l.remove(),400);}catch(e){}return false;}
 // ホーム画面に追加したアプリ(スタンドアロン)では引っ張って更新が効かないので、自前で用意する
 (function(){if(!isStandalone())return;
 const ind=document.createElement("div");ind.setAttribute("aria-hidden","true");ind.style.cssText="position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translate(-50%,-60px);z-index:60;padding:6px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--ink);font-size:.8rem;opacity:0;pointer-events:none;transition:opacity .15s";document.body.appendChild(ind);
 let sy=0,pull=0,act=false,loading=false,armed=false;
-// 触覚フィードバック: Androidは振動API、iPhoneは(iOS 17.4以降)スイッチ型チェックボックスの切り替えで軽い振動が出る
-const sw=document.createElement("label");sw.setAttribute("aria-hidden","true");sw.style.cssText="position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;opacity:.01;pointer-events:none";const swi=document.createElement("input");swi.type="checkbox";swi.setAttribute("switch","");sw.appendChild(swi);document.body.appendChild(sw);
-const tick=(n)=>{let ok=false;try{ok=!!(navigator.vibrate&&navigator.vibrate(n||25));}catch(e){}if(!ok){try{sw.click();}catch(e){}}};
 const hide=()=>{armed=false;ind.style.transition="transform .2s,opacity .2s";ind.style.opacity="0";ind.style.transform="translate(-50%,-60px)";};
 addEventListener("touchstart",e=>{act=false;pull=0;armed=false;if(loading||busy||e.touches.length!==1||window.scrollY>0||document.querySelector(".ovl"))return;sy=e.touches[0].clientY;act=true;ind.style.transition="none";},{passive:true});
 addEventListener("touchmove",e=>{if(!act)return;const dy=e.touches[0].clientY-sy;if(dy<=0||window.scrollY>0){if(pull)hide();act=false;pull=0;return;}
