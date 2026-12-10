@@ -50,11 +50,12 @@ h2{font-family:"Zen Kaku Gothic New",sans-serif;font-size:1rem;font-weight:700;m
 .tabbar button .tl{font-size:.66rem;font-weight:700}
 .tabbar button[aria-selected=true]{color:var(--acc);background:rgba(47,174,102,.12)}
 .tabbar button.fab{position:relative;padding:0}
-.ach-row{padding:10px 0;border-top:1px solid var(--line)}.ach-row:first-of-type{border-top:0}
-.ach-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.ach-nm{font-weight:700;font-size:.9rem}.ach-cnt{font-size:.78rem;color:var(--mute);white-space:nowrap}
-.ach-bar{height:6px;border-radius:99px;background:var(--line);margin:6px 0 8px;overflow:hidden}.ach-bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--acc2),var(--acc));border-radius:99px}
-.ach-tiers{display:flex;flex-wrap:wrap;gap:6px}.ach-t{min-width:34px;height:34px;padding:0 8px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700;background:var(--bg2);color:var(--mute);border:1px dashed var(--line)}
-.ach-t.on{background:linear-gradient(135deg,var(--acc2),var(--acc));color:var(--onacc);border:0;box-shadow:0 2px 8px rgba(47,174,102,.35)}
+.bgrp{font-size:.78rem;font-weight:700;color:var(--mute);margin:14px 0 8px}
+.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bdg{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:10px 4px 8px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);min-width:0}
+.bdg-ic{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;background:linear-gradient(135deg,var(--acc2),var(--acc));box-shadow:0 3px 10px rgba(47,174,102,.4)}
+.bdg-nm{font-size:.74rem;font-weight:700;line-height:1.3;overflow-wrap:anywhere}.bdg-cd{font-size:.64rem;color:var(--mute);line-height:1.3;overflow-wrap:anywhere}
+.bdg.off{opacity:.55;border-style:dashed}.bdg.off .bdg-ic{background:var(--card2);box-shadow:none;filter:grayscale(1);font-size:1.2rem}
 .postfab{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:35;width:56px;height:56px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--acc2),var(--acc));color:var(--onacc);box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer;transition:transform .12s}
 .postfab:active{transform:scale(.92)}
 .tabbar button.fab .ti{width:56px;height:56px;margin-top:-26px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;border-radius:50%;background:var(--card);border:2px solid var(--acc);color:var(--acc);box-shadow:0 6px 16px rgba(0,0,0,.35),0 0 0 4px var(--bg)}
@@ -645,19 +646,18 @@ const made=events.filter(e=>e.by===me).length;
 const nazo=events.filter(e=>e.nazo&&e.date<=ds&&(e.mem||[]).includes(me)).length;
 const asc=board.slice().reverse(),own=new Set();asc.forEach((p,i)=>{if(p.by===me||mine.has(p.id))own.add(i+1);});
 return{owned:owned.length,made:made,rx:rx,nazo:nazo,kiri:own};}
-function achTierHTML(vals,cur,label){return'<div class="ach-tiers">'+vals.map(v=>'<span class="ach-t'+(cur>=v?' on':'')+'" title="'+esc(label(v))+'">'+(cur>=v?'🏆 ':'')+v+'</span>').join("")+'</div>';}
 function renderAch(me,owned){const box=$("#achcard");if(!box)return;const s=achStats(me,owned);
-const cats=[
-{n:"📦 ボドゲ保有数",cur:s.owned,tiers:[1,5,10,20,30,50],unit:"個",lb:v=>v+"個持っている"},
-{n:"📅 予定を立てた回数",cur:s.made,tiers:[1,3,5,10,20,50],unit:"回",lb:v=>v+"回予定を立てた"},
-{n:"🙋 掲示板にリアクションした回数",cur:s.rx,tiers:[1,10,30,50,100,300],unit:"回",lb:v=>v+"回リアクションした"},
-{n:"🧩 謎解き予定への参加回数",cur:s.nazo,tiers:[1,3,5,10,20],unit:"回",lb:v=>v+"回参加した",soon:true}];
+const G=[
+{g:"ボドゲ保有数",soon:false,list:[[1,"🎲","はじめの一個"],[5,"📦","コレクター"],[10,"🗄️","ボドゲ棚"],[20,"🏠","ボドゲ部屋"],[30,"🏰","ボドゲ城"],[50,"📚","ボドゲ図書館"]],cur:s.owned,cd:v=>v+"個持っている"},
+{g:"予定を立てた回数",soon:false,list:[[1,"📅","幹事デビュー"],[3,"📝","よく誘う人"],[5,"🗓️","企画の人"],[10,"🎪","名幹事"],[20,"👑","幹事の王"],[50,"🌟","伝説の幹事"]],cur:s.made,cd:v=>v+"回予定を立てた"},
+{g:"掲示板にリアクション",soon:false,list:[[1,"🙋","はじめてのやりたい！"],[10,"👍","ノリがいい"],[30,"🔥","盛り上げ役"],[50,"🎉","お祭り男"],[100,"💯","リアクション職人"],[300,"🚀","やりたい！の化身"]],cur:s.rx,cd:v=>v+"回リアクションした"},
+{g:"謎解き予定への参加(準備中)",soon:true,list:[[1,"🧩","謎解きデビュー"],[3,"🔍","謎解き常連"],[5,"🕵️","名探偵"],[10,"🗝️","謎解きマスター"],[20,"🏆","謎解きの神"]],cur:s.nazo,cd:v=>"謎解き予定に"+v+"回参加"}];
+const K={1:["✨","記念すべき最初の投稿"],10:["🔟","10番目の投稿"],50:["🎯","50番目の投稿"],100:["💎","100番目の投稿"],200:["🥇","200番目の投稿"],300:["🌈","300番目の投稿"],500:["🪐","500番目の投稿"],1000:["👑","1000番目の投稿"]};
 let got=0,all=0;
-const rows=cats.map(c=>{c.tiers.forEach(t=>{all++;if(c.cur>=t)got++;});const next=c.tiers.find(t=>c.cur<t),prev=[0].concat(c.tiers).filter(t=>t<=c.cur).pop(),pct=next?Math.round((c.cur-prev)/(next-prev)*100):100;
-return'<div class="ach-row"><div class="ach-top"><span class="ach-nm">'+c.n+'</span><span class="ach-cnt">'+(c.soon?'準備中':c.cur+c.unit+(next?' / 次は'+next+c.unit:' ・達成！'))+'</span></div>'+(c.soon?'':'<div class="ach-bar"><i style="width:'+pct+'%"></i></div>')+achTierHTML(c.tiers,c.cur,c.lb)+'</div>';}).join("");
-ACH_KIRI.forEach(k=>{all++;if(s.kiri.has(k))got++;});
-const kr='<div class="ach-row"><div class="ach-top"><span class="ach-nm">🎯 キリ番の投稿</span><span class="ach-cnt">掲示板の○番目の投稿</span></div><div class="ach-tiers" style="margin-top:8px">'+ACH_KIRI.map(k=>'<span class="ach-t'+(s.kiri.has(k)?' on':'')+'" title="'+k+'番目の投稿">'+(s.kiri.has(k)?'🏆 ':'')+k+'番目</span>').join("")+'</div></div>';
-box.innerHTML='<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px"><div style="font-size:.95rem;font-weight:800">🏆 実績</div><div style="font-size:.8rem;color:var(--mute)">解除 '+got+' / '+all+'</div></div>'+rows+kr;}
+const tile=(ok,ic,nm,cd)=>{all++;if(ok)got++;return'<div class="bdg'+(ok?'':' off')+'"><div class="bdg-ic">'+(ok?ic:'🔒')+'</div><div class="bdg-nm">'+esc(nm)+'</div><div class="bdg-cd">'+esc(cd)+'</div></div>';};
+const body=G.map(c=>'<div class="bgrp">'+esc(c.g)+'</div><div class="bgrid">'+c.list.map(t=>tile(c.cur>=t[0],t[1],t[2],c.cd(t[0]))).join("")+'</div>').join("")
++'<div class="bgrp">キリ番の投稿</div><div class="bgrid">'+ACH_KIRI.map(k=>tile(s.kiri.has(k),K[k][0],k===1?"最初の投稿":k+"番目",K[k][1])).join("")+'</div>';
+box.innerHTML='<div style="display:flex;align-items:baseline;justify-content:space-between"><div style="font-size:.95rem;font-weight:800">🏆 実績バッジ</div><div style="font-size:.8rem;color:var(--mute)">獲得 '+got+' / '+all+'</div></div>'+body;}
 // ---- プッシュ通知(スマホへの通知) ----
 function pushSupported(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&!!(window.APP_CONFIG&&window.APP_CONFIG.vapidKey);}
 function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
