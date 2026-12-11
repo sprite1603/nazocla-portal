@@ -864,7 +864,7 @@ if(!newName){status("表示名を入力してください",true);return;}
 if(newName!==myName&&members.some(x=>x.name===newName)){status("その表示名はすでに使われています",true);return;}
 busy=true;status("保存しています…");lockUI("保存しています…");
 try{
-if(newName!==myName){await writeRange("members!A"+m.row,[[newName]]);if(acc.row)await writeRange("accounts!C"+acc.row,[[newName]]);await dbc.doc("profiles/"+safeId(newName)).set({name:newName,iconId:(profiles[myName]&&profiles[myName].iconUrl)?profiles[myName].iconUrl.replace("/_blob/",""):null});}
+if(newName!==myName){await writeRange("members!A"+m.row,[[newName]]);await dbc.doc("profiles/"+safeId(newName)).set({name:newName,iconId:(profiles[myName]&&profiles[myName].iconUrl)?profiles[myName].iconUrl.replace("/_blob/",""):null});}
 await writeRange("members!B"+m.row+":E"+m.row,[[note,fav,priv?"TRUE":"FALSE",ownedList.join(",")]]);busy=false;unlockUI();myEdit=false;await loadAll();}catch(e){busy=false;unlockUI();fail(e);}};}
 (function(){const zone=e=>e.target.closest&&e.target.closest(".dz,.icbtn");
 const clr=()=>document.querySelectorAll(".dz.over,.icbtn.over").forEach(z=>z.classList.remove("over"));

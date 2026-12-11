@@ -6,7 +6,8 @@
 const TZ = Session.getScriptTimeZone();
 const TEXT_SHEETS = { board: 11, votes: 4 };
 const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions", "tag"], votes: ["pollId", "member", "answers", "at"] };
-const COLS = { members: 7, matches: 3, games: 4, ratings: 5, accounts: 3, events: 8 };
+const COLS = { members: 7, matches: 3, games: 4, ratings: 5, events: 8 };
+// members シート: A名前 B ひとこと C好きなゲーム D レート非公開設定 E持っているゲーム F管理者フラグ G非公開ゲーム H ユーザー名 I パスワード(SHA-256) ← ログイン情報もこのシートで一括管理(accounts シートは使わない)
 const EVH = ["date", "title", "time", "place", "by", "game", "members", "tag"];
 const EV_TAGS = ["謎解き公演", "持ち帰り謎", "ボードゲーム", "マダミス", "旅行", "その他"];
 function cleanTag_(x) { x = String(x == null ? "" : x).trim(); return EV_TAGS.indexOf(x) >= 0 ? x : ""; }
@@ -40,12 +41,20 @@ function sha256Hex_(s) {
 }
 function isHex64_(s) { return /^[0-9a-f]{64}$/i.test(String(s || "")); }
 
+// ログイン情報は members シートの H(ユーザー名)・I(パスワード)。ユーザー名がある行だけがアカウント。
+function accountRows_() {
+  const sh = sheet_("members"), last = sh.getLastRow();
+  if (last < 2) return [];
+  const out = [];
+  sh.getRange(2, 1, last - 1, 9).getValues().forEach((r, i) => {
+    const u = String(r[7] == null ? "" : r[7]).trim();
+    if (u) out.push({ row: i + 2, u: u, pass: String(r[8] == null ? "" : r[8]), m: String(r[0] || "").trim() });
+  });
+  return out;
+}
 function findAccount_(u) {
-  const rows = readAll_("accounts", 3);
-  for (let i = 0; i < rows.length; i++) {
-    if (String(rows[i][0]).trim() === u) return { row: i + 2, u: u, pass: String(rows[i][1] || ""), m: String(rows[i][2] || "").trim() };
-  }
-  return null;
+  const a = accountRows_().find(x => x.u === u);
+  return a ? { row: a.row, u: a.u, pass: a.pass, m: a.m } : null;
 }
 // パスワード(SHA-256)を検証する。平文で保存されていた古いデータはハッシュへ自動移行する。
 var WHY = "";
@@ -55,7 +64,7 @@ function verify_(u, passHash) {
   const acc = findAccount_(u);
   if (!acc) { WHY = "no_account"; return null; }
   if (isHex64_(acc.pass)) { if (acc.pass.toLowerCase() === passHash) return acc; WHY = "bad_password"; return null; }
-  if (sha256Hex_(acc.pass) === passHash) { sheet_("accounts").getRange(acc.row, 2).setValue(passHash); acc.pass = passHash; return acc; }
+  if (sha256Hex_(acc.pass) === passHash) { sheet_("members").getRange(acc.row, 9).setNumberFormat("@").setValue(passHash); acc.pass = passHash; return acc; }
   WHY = "bad_password"; return null;
 }
 function memberRows_() {
@@ -69,7 +78,7 @@ function core_() {
   if (hit) { try { return JSON.parse(hit); } catch (e) {} }
   const core = {
     members: readAll_("members", 7), matches: readAll_("matches", 3), games: readAll_("games", 4),
-    ratings: readAll_("ratings", 5), accounts: readAll_("accounts", 3).map(r => [r[0], "", r[2]]), // パスワードは返さない
+    ratings: readAll_("ratings", 5), accounts: accountRows_().map(a => [a.u, "", a.m]), // パスワードは返さない
     events: readAll_("events", 8), board: readAll_("board", 11), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
   };
   try { const s = JSON.stringify(core); if (s.length < 90000) cache.put("core", s, 600); } catch (e) {}
@@ -124,8 +133,10 @@ function signup_(b) {
   if (!u || u.length > 40 || !isHex64_(passHash)) return { ok: false, error: "invalid" };
   if (findAccount_(u)) return { ok: false, error: "user_exists" };
   if (memberRows_().some(m => m.name === u)) return { ok: false, error: "name_exists" };
-  sheet_("accounts").appendRow([u, passHash, u]);
-  sheet_("members").appendRow([u, "", "", "", "", "", ""]);
+  const msh = sheet_("members");
+  msh.appendRow([u, "", "", "", "", "", "", "", ""]);
+  const row = msh.getLastRow();
+  msh.getRange(row, 8, 1, 2).setNumberFormat("@").setValues([[u, passHash]]);
   return { ok: true, name: u };
 }
 
@@ -146,7 +157,6 @@ function allowedWrite_(p, acc, admin) {
       const me = memberRows_().find(x => x.name === acc.m);
       return !!me && p.r1 === me.row && p.r2 === me.row && p.c2 <= 7 && !(p.c1 <= 6 && p.c2 >= 6);
     }
-    case "accounts": return p.r1 === acc.row && p.r2 === acc.row && p.c1 === 3 && p.c2 === 3;
     default: return false;
   }
 }
@@ -181,7 +191,7 @@ function repairNames_() {
   if (sp.getProperty("names_repaired_v1")) return;
   const names = {}; memberRows_().forEach(m => { names[m.name] = 1; });
   const mp = {}; let any = false;
-  readAll_("accounts", 3).forEach(a => { const u = String(a[0] || "").trim(), m = String(a[2] || "").trim(); if (u && m && u !== m && !names[u] && names[m]) { mp[u] = m; any = true; } });
+  accountRows_().forEach(a => { const u = a.u, m = a.m; if (u && m && u !== m && !names[u] && names[m]) { mp[u] = m; any = true; } });
   if (any) renameEverywhere_(mp);
   sp.setProperty("names_repaired_v1", "1");
 }
@@ -320,7 +330,7 @@ function anonWho_(snap) {
   // 照合する名前の候補: 今のメンバー名・アカウントのユーザー名/表示名・予定や投票などに出てくる名前
   const set = {}, add = x => { x = String(x == null ? "" : x).trim(); if (x && x.indexOf("匿名") !== 0) set[x] = 1; };
   memberRows_().forEach(m => add(m.name));
-  readAll_("accounts", 3).forEach(a => { add(a[0]); add(a[2]); });
+  accountRows_().forEach(a => { add(a.u); add(a.m); });
   (snap.events || []).forEach(e => { add(e[4]); String(e[6] || "").split(/[,、]/).forEach(add); });
   (snap.votes || []).forEach(v => add(v[1]));
   (snap.board || []).forEach(r => { add(r[1]); try { const rx = JSON.parse(String(r[9] || "{}")); Object.keys(rx).forEach(k => Array.isArray(rx[k]) && rx[k].forEach(add)); } catch (e) {} });
