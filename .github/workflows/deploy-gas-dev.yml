@@ -1,0 +1,37 @@
+name: Deploy Apps Script (dev)
+on:
+  push:
+    branches: [main]
+    paths: ["dev/gas/**", ".github/workflows/deploy-gas-dev.yml"]
+  workflow_dispatch:
+concurrency: deploy-gas-dev
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: 開発用 Secrets の確認(未登録なら何もせず終了)
+        id: chk
+        env:
+          A: ${{ secrets.CLASPRC_JSON }}
+          B: ${{ secrets.DEV_SCRIPT_ID }}
+          C: ${{ secrets.DEV_DEPLOYMENT_ID }}
+        run: |
+          if [ -n "$A" ] && [ -n "$B" ] && [ -n "$C" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::notice::DEV_SCRIPT_ID / DEV_DEPLOYMENT_ID が未登録のため、開発用 Apps Script への自動デプロイはスキップしました"; fi
+      - name: clasp の認証情報を設定
+        if: steps.chk.outputs.ok == '1'
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.DEV_SCRIPT_ID }}
+        run: |
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          printf '{"scriptId":"%s","rootDir":"dev/gas"}' "$SCRIPT_ID" > .clasp.json
+      - name: push してウェブアプリを再デプロイ
+        if: steps.chk.outputs.ok == '1'
+        env:
+          DEPLOYMENT_ID: ${{ secrets.DEV_DEPLOYMENT_ID }}
+        run: |
+          npx --yes @google/clasp@latest push -f
+          npx --yes @google/clasp@latest deploy -i "$DEPLOYMENT_ID" -d "GitHub ${GITHUB_SHA::7}"

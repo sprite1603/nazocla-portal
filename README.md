@@ -41,3 +41,21 @@
    - `PUSH_TOKEN`: 手順1と同じ文字列
 4. Apps Script のエディタで関数 `authorizeNotify` を1回実行し、外部通信を許可する
 5. 各メンバーが マイページ →「通知をオンにする」(iPhone は先に「ホーム画面に追加」して、そのアイコンから開く)
+
+
+## 開発用環境(dev)
+
+本番とは別に、試し用の環境が `dev/` にあります。公開URLは本番の末尾に `/dev/` を付けたものです(例: `https://sprite1603.github.io/nazocla-portal/dev/`)。ホーム画面に追加すると、本番とは別のアプリ(NAZOCLA DEV)として入ります。
+
+- `dev/` の画面・`dev/gas/Code.gs` は、本番と同じ内容から始めてあり、ここで自由に変えて試せます
+- データは本番とは別の「開発用スプレッドシート」を使います。`dev/config.js` の `apiUrl` に、開発用の Apps Script のURLを入れてください(本番のURLは入れない)
+- `tools/dev-sync.sh` … 本番の最新を dev にそろえる
+- `tools/promote.sh` … dev で試して良かったものを本番に反映する(その後コミットして push)
+- 画面の上に「DEV 開発用環境」と出るのは `dev/config.js` の `dev: true` のためです。通知(Push)は開発用では無効です
+
+### 開発用データの作り方(最初の1回)
+
+1. 本番のスプレッドシートを「コピーを作成」(Apps Script も一緒にコピーされます)
+2. コピーしたほうで「拡張機能」→「Apps Script」→「デプロイ」→「新しいデプロイ」→ ウェブアプリ(実行: 自分 / アクセス: 全員)
+3. 発行されたURL(…/exec)を `dev/config.js` の `apiUrl` に入れて push
+4. (任意)`dev/gas/` の変更を自動で反映したいときは、GitHub の Secrets に `DEV_SCRIPT_ID`(開発用スクリプトのID)と `DEV_DEPLOYMENT_ID`(開発用デプロイのID)を登録します。`CLASPRC_JSON` は本番と共通です

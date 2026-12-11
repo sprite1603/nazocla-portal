@@ -1,0 +1,518 @@
+/*
+ * 謎クラ（仮）BOARDGAME Log - Google Apps Script バックエンド
+ * GitHub Pages 上のサイトから呼ばれる API です。スプレッドシートに紐づけて(拡張機能 → Apps Script)使います。
+ * セットアップ手順は README.md を参照してください。
+ */
+const TZ = Session.getScriptTimeZone();
+const TEXT_SHEETS = { board: 11, votes: 4 };
+const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions", "tag"], votes: ["pollId", "member", "answers", "at"] };
+const COLS = { members: 7, matches: 3, games: 4, ratings: 5, accounts: 3, events: 8 };
+const EVH = ["date", "title", "time", "place", "by", "game", "members", "tag"];
+const EV_TAGS = ["謎解き公演", "持ち帰り謎", "ボードゲーム", "マダミス", "旅行", "その他"];
+function cleanTag_(x) { x = String(x == null ? "" : x).trim(); return EV_TAGS.indexOf(x) >= 0 ? x : ""; }
+function memList_(x) {
+  const names = memberRows_().map(m => m.name), seen = {};
+  return String(x == null ? "" : x).split(/[,、|]/).map(t => t.trim()).filter(t => t && names.indexOf(t) >= 0 && !seen[t] && (seen[t] = 1)).join(",");
+}
+
+function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+function sheet_(name, header) {
+  const s = ss_();
+  let sh = s.getSheetByName(name);
+  if (!sh) { sh = s.insertSheet(name); if (header) sh.appendRow(header); if (TEXT_SHEETS[name]) sh.getRange(1, 1, sh.getMaxRows(), TEXT_SHEETS[name]).setNumberFormat("@"); }
+  return sh;
+}
+function cell_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, TZ, "yyyy-MM-dd");
+  return v;
+}
+function readAll_(name, width) {
+  const sh = sheet_(name, HDR[name] ? HDR[name] : name === "events" ? EVH : name === "icons" ? ["type", "name", "dataUrl"] : name === "settings" ? ["key", "value"] : null);
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) return [];
+  return sh.getRange(2, 1, lastRow - 1, width || Math.max(1, sh.getLastColumn())).getValues().map(r => r.map(cell_));
+}
+function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
+
+function sha256Hex_(s) {
+  const raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8);
+  return raw.map(b => ((b < 0 ? b + 256 : b).toString(16).padStart(2, "0"))).join("");
+}
+function isHex64_(s) { return /^[0-9a-f]{64}$/i.test(String(s || "")); }
+
+function findAccount_(u) {
+  const rows = readAll_("accounts", 3);
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() === u) return { row: i + 2, u: u, pass: String(rows[i][1] || ""), m: String(rows[i][2] || "").trim() };
+  }
+  return null;
+}
+// パスワード(SHA-256)を検証する。平文で保存されていた古いデータはハッシュへ自動移行する。
+var WHY = "";
+function verify_(u, passHash) {
+  u = String(u || "").trim(); passHash = String(passHash || "").toLowerCase();
+  if (!u || !isHex64_(passHash)) { WHY = "no_credentials"; return null; }
+  const acc = findAccount_(u);
+  if (!acc) { WHY = "no_account"; return null; }
+  if (isHex64_(acc.pass)) { if (acc.pass.toLowerCase() === passHash) return acc; WHY = "bad_password"; return null; }
+  if (sha256Hex_(acc.pass) === passHash) { sheet_("accounts").getRange(acc.row, 2).setValue(passHash); acc.pass = passHash; return acc; }
+  WHY = "bad_password"; return null;
+}
+function memberRows_() {
+  return readAll_("members", 7).map((r, i) => ({ name: String(r[0] || "").trim(), admin: String(r[5] || "").trim().toUpperCase() === "TRUE", row: i + 2 }));
+}
+function isAdmin_(acc) { const m = memberRows_().find(x => x.name === acc.m); return !!(m && m.admin); }
+
+// 全データをまとめて返す。アイコン以外はスクリプトキャッシュに入れて読み込みを速くする(書き込みのたびに破棄)。
+function core_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get("core");
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  const core = {
+    members: readAll_("members", 7), matches: readAll_("matches", 3), games: readAll_("games", 4),
+    ratings: readAll_("ratings", 5), accounts: readAll_("accounts", 3).map(r => [r[0], "", r[2]]), // パスワードは返さない
+    events: readAll_("events", 8), board: readAll_("board", 11), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
+  };
+  try { const s = JSON.stringify(core); if (s.length < 90000) cache.put("core", s, 600); } catch (e) {}
+  return core;
+}
+function snapshot_() { const c = core_(); c.icons = readAll_("icons", 3); c.ok = true; return c; }
+function doGet(e) {
+  const action = e && e.parameter && e.parameter.action;
+  if (action !== "data") return json_({ ok: true, message: "謎クラ BOARDGAME Log API" });
+  return json_(snapshot_());
+}
+
+function doPost(e) {
+  let b = {};
+  try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: "bad_json" }); }
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(30000);
+    try { repairNames_(); } catch (err) {}
+    let res;
+    switch (b.action) {
+      case "data": { const a = verify_(b.u, b.passHash), s = snapshot_(); if (a) priv_(s, a); return json_(s); }
+      case "login": { const a = verify_(b.u, b.passHash); return json_(a ? { ok: true, name: a.m } : { ok: false, error: "invalid_login" }); }
+      case "signup": res = signup_(b); break;
+      case "write": res = write_(b); break;
+      case "append": res = append_(b); break;
+      case "setDoc": res = setDoc_(b); break;
+      case "pushSub": res = pushSub_(b); break;
+      case "pushPrefs": res = pushPrefs_(b); break;
+      case "pushSubs": return json_(pushSubs_(b));
+      case "pushPrune": return json_(pushPrune_(b));
+      case "addPost": res = addPost_(b); break;
+      case "deletePost": res = deletePost_(b); break;
+      case "reactPost": res = reactPost_(b); break;
+      case "startPoll": res = startPoll_(b); break;
+      case "cancelPoll": res = cancelPoll_(b); break;
+      case "votePost": res = votePost_(b); break;
+      case "finalizePost": res = finalizePost_(b); break;
+      case "editEvent": res = editEvent_(b); break;
+      case "deleteEvent": res = deleteEvent_(b); break;
+      default: return json_({ ok: false, error: "unknown_action" });
+    }
+    if (res && res.ok) { CacheService.getScriptCache().remove("core"); if (!b.slim) { res.data = snapshot_(); const a2 = verify_(b.u, b.passHash); if (a2) priv_(res.data, a2); } }
+    return json_(res);
+  } catch (err) {
+    return json_({ ok: false, error: "server_error", message: String(err) });
+  } finally { lock.releaseLock(); }
+}
+
+function signup_(b) {
+  const u = String(b.u || "").trim(), passHash = String(b.passHash || "").toLowerCase();
+  if (!u || u.length > 40 || !isHex64_(passHash)) return { ok: false, error: "invalid" };
+  if (findAccount_(u)) return { ok: false, error: "user_exists" };
+  if (memberRows_().some(m => m.name === u)) return { ok: false, error: "name_exists" };
+  sheet_("accounts").appendRow([u, passHash, u]);
+  sheet_("members").appendRow([u, "", "", "", "", "", ""]);
+  return { ok: true, name: u };
+}
+
+// "members!B5:E5" → {sheet, c1, r1, c2, r2}
+function parseRange_(range) {
+  const m = /^([a-z]+)!([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?$/.exec(String(range));
+  if (!m) return null;
+  const col = s => s.split("").reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+  return { sheet: m[1], c1: col(m[2]), r1: +m[3], c2: col(m[4] || m[2]), r2: +(m[5] || m[3]) };
+}
+function allowedWrite_(p, acc, admin) {
+  if (!p || p.r1 < 2 || p.c1 > p.c2 || p.r1 > p.r2) return false;
+  if (admin && (p.sheet === "matches")) return p.c2 <= 3;
+  switch (p.sheet) {
+    case "ratings": return p.c2 <= 5;
+    case "games": return admin && p.c1 >= 2 && p.c2 <= 4;
+    case "members": {
+      const me = memberRows_().find(x => x.name === acc.m);
+      return !!me && p.r1 === me.row && p.r2 === me.row && p.c2 <= 7 && !(p.c1 <= 6 && p.c2 >= 6);
+    }
+    case "accounts": return p.r1 === acc.row && p.r2 === acc.row && p.c1 === 3 && p.c2 === 3;
+    default: return false;
+  }
+}
+function write_(b) {
+  const acc = verify_(b.u, b.passHash);
+  if (!acc) return { ok: false, error: "auth", message: "auth:" + WHY };
+  const admin = isAdmin_(acc), ops = Array.isArray(b.ops) ? b.ops : [];
+  const parsed = ops.map(o => parseRange_(o.range));
+  for (let i = 0; i < ops.length; i++) {
+    const p = parsed[i], v = ops[i].values;
+    if (!allowedWrite_(p, acc, admin) || !Array.isArray(v) || v.length !== p.r2 - p.r1 + 1 || v.some(r => !Array.isArray(r) || r.length !== p.c2 - p.c1 + 1)) return { ok: false, error: "forbidden" };
+  }
+  ops.forEach((o, i) => {
+    const p = parsed[i];
+    // 会員名を変えたら、アカウント行の名前もこの後の操作で変わる。ここでは範囲どおりに書き込むだけ。
+    const clean = o.values.map(r => r.map(x => (typeof x === "string" && /^[=+\-@]/.test(x) ? "'" + x : x)));
+    sheet_(p.sheet).getRange(p.r1, p.c1, p.r2 - p.r1 + 1, p.c2 - p.c1 + 1).setValues(clean);
+  });
+  // 自分の表示名を変えたら、予定・掲示板・投票などに残っている旧名も新しい名前に直す
+  ops.forEach((o, i) => {
+    const p = parsed[i];
+    if (p.sheet === "members" && p.c1 === 1 && p.c2 === 1 && p.r1 === p.r2) {
+      const nn = String(o.values[0][0] || "").trim();
+      if (nn && nn !== acc.m) { const mp = {}; mp[acc.m] = nn; renameEverywhere_(mp); }
+    }
+  });
+  return { ok: true };
+}
+// 過去に表示名を変えた人の分: アカウントのユーザー名(登録時の名前)と今の表示名が違えば、旧名を今の名前に直す(1回だけ実行)
+function repairNames_() {
+  const sp = PropertiesService.getScriptProperties();
+  if (sp.getProperty("names_repaired_v1")) return;
+  const names = {}; memberRows_().forEach(m => { names[m.name] = 1; });
+  const mp = {}; let any = false;
+  readAll_("accounts", 3).forEach(a => { const u = String(a[0] || "").trim(), m = String(a[2] || "").trim(); if (u && m && u !== m && !names[u] && names[m]) { mp[u] = m; any = true; } });
+  if (any) renameEverywhere_(mp);
+  sp.setProperty("names_repaired_v1", "1");
+}
+function renameEverywhere_(mp) {
+  const nm = x => (Object.prototype.hasOwnProperty.call(mp, String(x)) ? mp[String(x)] : x);
+  const lastCol = (sh, c) => { const l = sh.getLastRow(); return l < 2 ? null : sh.getRange(2, c, l - 1, 1); };
+  const mapList = v => String(v == null ? "" : v).split(/[,、]/).map(x => x.trim()).filter(Boolean).map(nm).join(",");
+  // 予定: 登録者(E列)・参加者(G列)
+  const ev = sheet_("events", EVH);
+  const eb = lastCol(ev, 5), em = lastCol(ev, 7);
+  if (eb) eb.setNumberFormat("@").setValues(eb.getValues().map(r => [nm(r[0])]));
+  if (em) em.setNumberFormat("@").setValues(em.getValues().map(r => [mapList(r[0])]));
+  // 掲示板: 投稿者(B列、匿名は印を作り直す)・リアクション(J列)
+  const bd = sheet_("board", HDR.board), bl = bd.getLastRow();
+  if (bl >= 2) {
+    const rg = bd.getRange(2, 1, bl - 1, 10), vals = rg.getValues();
+    vals.forEach(r => {
+      const id = String(r[0]);
+      if (Object.prototype.hasOwnProperty.call(mp, String(r[1]))) r[1] = mp[String(r[1])];
+      else Object.keys(mp).some(o => { if (String(r[1]) === anonTag_(o, id)) { r[1] = anonTag_(mp[o], id); return true; } return false; });
+      try {
+        const rx = JSON.parse(String(r[9] || "{}")); let ch = false;
+        Object.keys(rx).forEach(k => { if (Array.isArray(rx[k])) { const a = rx[k].map(x => { const y = nm(x); if (y !== x) ch = true; return y; }); rx[k] = a; } });
+        if (ch) r[9] = JSON.stringify(rx);
+      } catch (e) {}
+    });
+    rg.setNumberFormat("@").setValues(vals);
+  }
+  // 投票(B列)
+  const vt = sheet_("votes", HDR.votes), vm = lastCol(vt, 2);
+  if (vm) vm.setNumberFormat("@").setValues(vm.getValues().map(r => [nm(r[0])]));
+  // 通知の購読・通知設定(A列)
+  ["push", "notifyprefs"].forEach(n => { const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(n); if (!sh) return; const c = lastCol(sh, 1); if (c) c.setNumberFormat("@").setValues(c.getValues().map(r => [nm(r[0])])); });
+  // レーティング(A列)
+  const rt = sheet_("ratings"), rm = lastCol(rt, 1);
+  if (rm) rm.setValues(rm.getValues().map(r => [nm(r[0])]));
+}
+function append_(b) {
+  const acc = verify_(b.u, b.passHash);
+  if (!acc) return { ok: false, error: "auth", message: "auth:" + WHY };
+  if (b.sheet !== "matches" && b.sheet !== "games" && b.sheet !== "events") return { ok: false, error: "forbidden" };
+  const cols = Array.isArray(b.cols) ? b.cols.slice(0, COLS[b.sheet]).map(x => (typeof x === "string" && /^[=+\-@]/.test(x) ? "'" + x : x)) : [];
+  if (!cols.length || !cols[0]) return { ok: false, error: "invalid" };
+  if (b.sheet === "events") { cols[0] = String(cols[0] || ""); while (cols.length < 8) cols.push(""); cols[4] = acc.m; cols[6] = memList_(cols[6]); cols[7] = cleanTag_(cols[7]); if (!/^\d{4}-\d{2}-\d{2}$/.test(cols[0]) || !cols[1]) return { ok: false, error: "invalid" }; }
+  const sh = sheet_(b.sheet, b.sheet === "events" ? EVH : null), last = sh.getLastRow();
+  let n = 1;
+  if (last >= 1) { const a = sh.getRange(1, 1, last, 1).getValues(); for (let i = a.length - 1; i >= 0; i--) if (String(a[i][0]) !== "") { n = i + 2; break; } }
+  if (b.sheet === "events") sh.getRange(n, 1, 1, 8).setNumberFormat("@");
+  sh.getRange(n, 1, 1, cols.length).setValues([cols]);
+  return { ok: true, row: n };
+}
+function setDoc_(b) {
+  const acc = verify_(b.u, b.passHash);
+  if (!acc) return { ok: false, error: "auth", message: "auth:" + WHY };
+  const name = String(b.name || "").trim(), value = String(b.value == null ? "" : b.value);
+  if (!name) return { ok: false, error: "invalid" };
+  let sh, key1, key2;
+  if (b.coll === "profiles" || b.coll === "gameIcons") {
+    if (value.length > 45000) return { ok: false, error: "too_large" };
+    if (b.coll === "profiles" && name !== acc.m && !isAdmin_(acc)) return { ok: false, error: "forbidden" };
+    sh = sheet_("icons", ["type", "name", "dataUrl"]); key1 = b.coll === "profiles" ? "member" : "game"; key2 = name;
+    const rows = readAll_("icons", 3);
+    for (let i = 0; i < rows.length; i++) if (String(rows[i][0]).trim() === key1 && String(rows[i][1]).trim() === key2) { sh.getRange(i + 2, 3).setValue(value); return { ok: true }; }
+    sh.appendRow([key1, key2, value]); return { ok: true };
+  }
+  if (b.coll === "settings") {
+    if (!isAdmin_(acc)) return { ok: false, error: "forbidden" };
+    if (name !== "kFactor" || !(parseFloat(value) > 0)) return { ok: false, error: "invalid" };
+    sh = sheet_("settings", ["key", "value"]);
+    const rows = readAll_("settings", 2);
+    for (let i = 0; i < rows.length; i++) if (String(rows[i][0]).trim() === name) { sh.getRange(i + 2, 2).setValue(parseFloat(value)); return { ok: true }; }
+    sh.appendRow([name, parseFloat(value)]); return { ok: true };
+  }
+  return { ok: false, error: "invalid" };
+}
+
+// ---- 予定(カレンダー) ----
+function eventOwnerCheck_(b, acc) {
+  const sh = sheet_("events", EVH), row = parseInt(b.row, 10);
+  if (!(row >= 2) || row > sh.getLastRow()) return { err: "not_found" };
+  const cur = sh.getRange(row, 1, 1, 6).getValues()[0].map(cell_);
+  if (String(cur[0]) !== String(b.date0) || String(cur[1]) !== String(b.title0)) return { err: "stale" };
+  if (String(cur[4]) !== acc.m && !isAdmin_(acc)) return { err: "forbidden" };
+  return { sh: sh, row: row, by: String(cur[4]) };
+}
+function clean_(x) { x = String(x == null ? "" : x).slice(0, 200); return /^[=+\-@]/.test(x) ? "'" + x : x; }
+function editEvent_(b) {
+  const acc = verify_(b.u, b.passHash);
+  if (!acc) return { ok: false, error: "auth", message: "auth:" + WHY };
+  const c = eventOwnerCheck_(b, acc);
+  if (c.err) return { ok: false, error: c.err };
+  const date = String(b.date || ""), title = clean_(b.title);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !title) return { ok: false, error: "invalid" };
+  c.sh.getRange(c.row, 1, 1, 8).setNumberFormat("@");
+  c.sh.getRange(c.row, 1, 1, 8).setValues([[date, title, clean_(b.time), clean_(b.place), c.by, clean_(b.game), memList_(b.members), cleanTag_(b.tag)]]);
+  return { ok: true };
+}
+function deleteEvent_(b) {
+  const acc = verify_(b.u, b.passHash);
+  if (!acc) return { ok: false, error: "auth", message: "auth:" + WHY };
+  const c = eventOwnerCheck_(b, acc);
+  if (c.err) return { ok: false, error: c.err };
+  c.sh.deleteRow(c.row);
+  return { ok: true };
+}
+
+// ---- 掲示板(やりたいこと)・リアクション・日程調整 ----
+// board: id, by, text, game, wants(旧), at, status("" / poll / done), cands("|"区切り), final, reactions(JSON)
+const EMOJIS = ["🙋", "👍", "❤️", "🎉", "😂"];
+function nid_() { return Utilities.getUuid().replace(/-/g, "").slice(0, 10); }
+function now_() { return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd HH:mm"); }
+function txt_(x, n) { x = String(x == null ? "" : x).slice(0, n); return /^[=+\-@]/.test(x) ? "'" + x : x; }
+function authFail_() { return { ok: false, error: "auth", message: "auth:" + WHY }; }
+function findById_(name, width, id) {
+  const sh = sheet_(name, HDR[name]), rows = readAll_(name, width);
+  for (let i = 0; i < rows.length; i++) if (String(rows[i][0]) === String(id)) return { sh: sh, row: i + 2, vals: rows[i] };
+  return null;
+}
+function appendText_(name, vals) {
+  const sh = sheet_(name, HDR[name]), n = sh.getLastRow() + 1;
+  sh.getRange(n, 1, 1, vals.length).setNumberFormat("@").setValues([vals]);
+}
+// 匿名投稿: 投稿者名は保存せず、サーバーだけが持つ秘密鍵から作った印(HMAC)を保存する。本人確認はこの印で行う。
+function secret_() { const sp = PropertiesService.getScriptProperties(); let s = sp.getProperty("anon_secret"); if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); sp.setProperty("anon_secret", s); } return s; }
+function anonTag_(name, id) {
+  const raw = Utilities.computeHmacSha256Signature(String(name) + "|" + String(id), secret_());
+  return "匿名:" + raw.map(x => ((x < 0 ? x + 256 : x).toString(16).padStart(2, "0"))).join("").slice(0, 16);
+}
+// ログイン中の人だけに付ける情報: 自分の匿名投稿のid、管理者には匿名投稿の投稿者
+function priv_(snap, acc) {
+  snap.mine = mineOf_(snap, acc);
+  snap.notif = prefsOf_(acc.m);
+  if (isAdmin_(acc)) snap.anonBy = anonWho_(snap);
+}
+function anonWho_(snap) {
+  // 照合する名前の候補: 今のメンバー名・アカウントのユーザー名/表示名・予定や投票などに出てくる名前
+  const set = {}, add = x => { x = String(x == null ? "" : x).trim(); if (x && x.indexOf("匿名") !== 0) set[x] = 1; };
+  memberRows_().forEach(m => add(m.name));
+  readAll_("accounts", 3).forEach(a => { add(a[0]); add(a[2]); });
+  (snap.events || []).forEach(e => { add(e[4]); String(e[6] || "").split(/[,、]/).forEach(add); });
+  (snap.votes || []).forEach(v => add(v[1]));
+  (snap.board || []).forEach(r => { add(r[1]); try { const rx = JSON.parse(String(r[9] || "{}")); Object.keys(rx).forEach(k => Array.isArray(rx[k]) && rx[k].forEach(add)); } catch (e) {} });
+  const names = Object.keys(set), out = {};
+  (snap.board || []).forEach(r => {
+    const by = String(r[1]);
+    if (by.indexOf("匿名:") !== 0) return;
+    const id = String(r[0]), hit = names.find(n => anonTag_(n, id) === by);
+    if (hit) out[id] = hit;
+  });
+  return out;
+}
+function mineOf_(snap, acc) { return (snap.board || []).filter(r => String(r[1]) === anonTag_(acc.m, r[0])).map(r => String(r[0])); }
+function isOwner_(by, id, acc) { by = String(by); return by === acc.m || by === anonTag_(acc.m, id); }
+function cleanCands_(cands) {
+  cands = Array.isArray(cands) ? cands.map(String) : [];
+  return cands.filter((c, i) => /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(-\d{2}:\d{2})?)?$/.test(c) && cands.indexOf(c) === i).slice(0, 20);
+}
+function postOf_(b, acc, needOwner) {
+  const f = findById_("board", 11, b.id);
+  if (!f) return { err: { ok: false, error: "not_found" } };
+  if (needOwner && !isOwner_(f.vals[1], f.vals[0], acc) && !isAdmin_(acc)) return { err: { ok: false, error: "forbidden" } };
+  return { f: f };
+}
+function addPost_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const text = txt_(b.text, 300).trim(); if (!text) return { ok: false, error: "invalid" };
+  const id = nid_(), cands = cleanCands_(b.cands);
+  appendText_("board", [id, b.anon ? anonTag_(acc.m, id) : acc.m, text, txt_(b.game, 60), "", now_(), cands.length ? "poll" : "", cands.join("|"), "", "", cands.length ? cleanTag_(b.tag) : ""]);
+  const who = (b.anon || isAdminName_(acc)) ? "匿名" : acc.m;
+  notify_("post", "新しい投稿", who + ": " + (text.length > 60 ? text.slice(0, 60) + "…" : text) + (cands.length ? "(日程調整あり)" : ""), acc.m);
+  return { ok: true };
+}
+function deletePost_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const r = postOf_(b, acc, true); if (r.err) return r.err;
+  r.f.sh.deleteRow(r.f.row);
+  deleteVotes_(b.id);
+  return { ok: true };
+}
+function deleteVotes_(id) {
+  const vs = sheet_("votes", HDR.votes), rows = readAll_("votes", 4);
+  for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][0]) === String(id)) vs.deleteRow(i + 2);
+}
+function reactPost_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  if (EMOJIS.indexOf(b.emoji) < 0) return { ok: false, error: "invalid" };
+  const r = postOf_(b, acc, false); if (r.err) return r.err;
+  let R = {};
+  try { R = JSON.parse(String(r.f.vals[9] || "{}")) || {}; } catch (e) { R = {}; }
+  const legacy = String(r.f.vals[4] || "").split(",").map(x => x.trim()).filter(Boolean);
+  if (legacy.length) { R["🙋"] = (R["🙋"] || []).concat(legacy.filter(x => (R["🙋"] || []).indexOf(x) < 0)); r.f.sh.getRange(r.f.row, 5).setValue(""); }
+  const list = R[b.emoji] || [];
+  R[b.emoji] = list.indexOf(acc.m) >= 0 ? list.filter(x => x !== acc.m) : list.concat([acc.m]);
+  if (!R[b.emoji].length) delete R[b.emoji];
+  r.f.sh.getRange(r.f.row, 10).setValue(JSON.stringify(R));
+  if (R[b.emoji] && R[b.emoji].indexOf(acc.m) >= 0) notifyReact_(r.f.vals, acc, b.emoji);
+  return { ok: true };
+}
+// 自分の投稿にリアクションがついたことを、投稿者に通知する(自分自身のリアクション・短時間の連打は除く)
+function notifyReact_(vals, acc, emoji) {
+  try {
+    const id = String(vals[0]), by = String(vals[1]);
+    let owner = by;
+    if (by.indexOf("匿名:") === 0) { owner = ""; memberRows_().some(m => { if (anonTag_(m.name, id) === by) { owner = m.name; return true; } return false; }); }
+    if (!owner || owner === acc.m) return;
+    const cache = CacheService.getScriptCache(), key = "rxn_" + id + "_" + Utilities.base64EncodeWebSafe(acc.m).slice(0, 40);
+    if (cache.get(key)) return;
+    cache.put(key, "1", 600);
+    const who = isAdminName_(acc) ? "だれか" : acc.m + "さん", t = String(vals[2] || ""), brief = t.length > 40 ? t.slice(0, 40) + "…" : t;
+    notify_("react", "リアクション", who + "があなたの投稿に" + emoji + "しました: " + brief, "", owner);
+  } catch (e) {}
+}
+// 投稿者(または管理者)が日程調整を始める: ステータスを「日程調整中」にして候補日を登録する
+function startPoll_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const r = postOf_(b, acc, true); if (r.err) return r.err;
+  if (String(r.f.vals[6])) return { ok: false, error: "closed" };
+  const uniq = cleanCands_(b.cands);
+  if (uniq.length < 1) return { ok: false, error: "invalid" };
+  deleteVotes_(b.id);
+  r.f.sh.getRange(r.f.row, 7, 1, 3).setNumberFormat("@").setValues([["poll", uniq.join("|"), ""]]);
+  r.f.sh.getRange(r.f.row, 11).setNumberFormat("@").setValue(cleanTag_(b.tag));
+  return { ok: true };
+}
+function cancelPoll_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const r = postOf_(b, acc, true); if (r.err) return r.err;
+  if (String(r.f.vals[6]) !== "poll") return { ok: false, error: "closed" };
+  deleteVotes_(b.id);
+  r.f.sh.getRange(r.f.row, 7, 1, 3).setNumberFormat("@").setValues([["", "", ""]]);
+  return { ok: true };
+}
+function votePost_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const r = postOf_(b, acc, false); if (r.err) return r.err;
+  if (String(r.f.vals[6]) !== "poll") return { ok: false, error: "closed" };
+  const n = String(r.f.vals[7]).split("|").length, a = Array.isArray(b.answers) ? b.answers.map(String) : [];
+  if (a.length !== n || a.some(x => x !== "o" && x !== "t" && x !== "x")) return { ok: false, error: "invalid" };
+  const sh = sheet_("votes", HDR.votes), rows = readAll_("votes", 4);
+  for (let i = 0; i < rows.length; i++) if (String(rows[i][0]) === String(b.id) && String(rows[i][1]) === acc.m) {
+    sh.getRange(i + 2, 3, 1, 2).setNumberFormat("@").setValues([[a.join(","), now_()]]); return { ok: true };
+  }
+  appendText_("votes", [String(b.id), acc.m, a.join(","), now_()]);
+  return { ok: true };
+}
+// 確定すると、ステータスが「確定」になり、その日がカレンダーの予定に入る
+function finalizePost_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const r = postOf_(b, acc, true); if (r.err) return r.err;
+  if (String(r.f.vals[6]) !== "poll") return { ok: false, error: "closed" };
+  const c = String(r.f.vals[7]).split("|")[parseInt(b.index, 10)];
+  if (!c) return { ok: false, error: "invalid" };
+  r.f.sh.getRange(r.f.row, 7).setValue("done");
+  r.f.sh.getRange(r.f.row, 9).setNumberFormat("@").setValue(c);
+  const ev = sheet_("events", EVH), n = ev.getLastRow() + 1;
+  const ci = parseInt(b.index, 10), yes = readAll_("votes", 4).filter(v => String(v[0]) === String(r.f.vals[0]) && String(v[2]).split(",")[ci] === "o").map(v => String(v[1]));
+  ev.getRange(n, 1, 1, 8).setNumberFormat("@").setValues([[c.slice(0, 10), String(r.f.vals[2]).slice(0, 60), c.slice(11), "", String(r.f.vals[1]).indexOf("匿名:") === 0 ? "匿名" : String(r.f.vals[1]), String(r.f.vals[3] || ""), memList_(yes.join(",")), cleanTag_(r.f.vals[10])]]);
+  notify_("final", "予定が決まりました", c.slice(0, 10).replace(/-/g, "/") + (c.slice(11) ? " " + c.slice(11) : "") + " " + String(r.f.vals[2]).slice(0, 50), "");
+  return { ok: true };
+}
+
+
+// ---- スマホへのプッシュ通知 ----
+// 購読情報は push シートに保存(画面には出さない)。送信はGitHub Actions(push.yml)が行い、ここからはその起動だけを依頼する。
+// Script Properties に GITHUB_PAT(リポジトリの Contents 書き込み権限つきトークン)と PUSH_TOKEN(Secrets と同じ文字列)が必要。
+const PUSH_HDR = ["member", "endpoint", "sub", "at"];
+function isAdminName_(acc) { return String(acc.m).toLowerCase() === "admin" || String(acc.u || "").toLowerCase() === "admin"; }
+function pushSub_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const sub = b.sub && typeof b.sub === "object" ? b.sub : null;
+  const ep = sub && typeof sub.endpoint === "string" ? sub.endpoint : "";
+  if (!/^https:\/\//.test(ep) || ep.length > 600) return { ok: false, error: "invalid" };
+  const sh = sheet_("push", PUSH_HDR), last = sh.getLastRow();
+  if (last >= 2) { const rows = sh.getRange(2, 1, last - 1, 2).getValues(); for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][1]) === ep) sh.deleteRow(i + 2); }
+  if (b.on !== false) {
+    const l2 = sh.getLastRow(), mine = l2 >= 2 ? sh.getRange(2, 1, l2 - 1, 1).getValues().filter(r => String(r[0]) === acc.m).length : 0;
+    if (mine >= 5) return { ok: false, error: "too_many" };
+    appendText_("push", [acc.m, ep, JSON.stringify({ endpoint: ep, keys: { p256dh: String((sub.keys || {}).p256dh || ""), auth: String((sub.keys || {}).auth || "") } }), now_()]);
+  }
+  return { ok: true };
+}
+// 通知の種類ごとのオン/オフ(利用者ごと)。行がない人は全部オン
+const NOTIF_KINDS = ["post", "final", "react"];
+function prefsMap_() {
+  const m = {}; readAll_("notifyprefs", 2).forEach(r => { m[String(r[0])] = String(r[1]) === "-" ? [] : String(r[1]).split(",").filter(Boolean); }); return m;
+}
+function prefsOf_(name) { const m = prefsMap_(); return m[name] || NOTIF_KINDS.slice(); }
+function pushPrefs_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const kinds = (Array.isArray(b.kinds) ? b.kinds : []).filter(k => NOTIF_KINDS.indexOf(k) >= 0), val = kinds.join(",") || "-";
+  const sh = sheet_("notifyprefs", ["member", "kinds"]), last = sh.getLastRow();
+  let row = 0;
+  if (last >= 2) { const rows = sh.getRange(2, 1, last - 1, 1).getValues(); for (let i = 0; i < rows.length; i++) if (String(rows[i][0]) === acc.m) { row = i + 2; break; } }
+  if (!row) { row = last < 1 ? 2 : last + 1; }
+  sh.getRange(row, 1, 1, 2).setNumberFormat("@").setValues([[acc.m, val]]);
+  return { ok: true };
+}
+function pushTokenOk_(b) { const t = PropertiesService.getScriptProperties().getProperty("PUSH_TOKEN"); return !!t && String(b.token || "") === t; }
+function pushSubs_(b) {
+  if (!pushTokenOk_(b)) return { ok: false, error: "auth" };
+  const raw = CacheService.getScriptCache().get("pm_" + String(b.n || ""));
+  if (!raw) return { ok: false, error: "expired" };
+  const msg = JSON.parse(raw), subs = [], pm = prefsMap_();
+  readAll_("push", 4).forEach(r => {
+    if (msg.exclude && String(r[0]) === msg.exclude) return;
+    if (msg.only && String(r[0]) !== msg.only) return;
+    const k = pm[String(r[0])]; if (k && k.indexOf(msg.kind) < 0) return;
+    try { subs.push({ m: String(r[0]), sub: JSON.parse(String(r[2])) }); } catch (e) {}
+  });
+  return { ok: true, subs: subs, msg: { title: msg.title, body: msg.body } };
+}
+function pushPrune_(b) {
+  if (!pushTokenOk_(b)) return { ok: false, error: "auth" };
+  const dead = {}; (Array.isArray(b.endpoints) ? b.endpoints : []).forEach(e => { dead[String(e)] = 1; });
+  const sh = sheet_("push", PUSH_HDR), last = sh.getLastRow();
+  if (last >= 2) { const rows = sh.getRange(2, 1, last - 1, 2).getValues(); for (let i = rows.length - 1; i >= 0; i--) if (dead[String(rows[i][1])]) sh.deleteRow(i + 2); }
+  return { ok: true };
+}
+// 通知の内容はここに一時保存し、GitHub側には合言葉(n)だけを渡す(リポジトリが公開でも内容が見えないように)
+function notify_(kind, title, body, excludeMember, onlyMember) {
+  try {
+    const pat = PropertiesService.getScriptProperties().getProperty("GITHUB_PAT");
+    if (!pat) return;
+    const n = Utilities.getUuid();
+    CacheService.getScriptCache().put("pm_" + n, JSON.stringify({ kind: kind, title: title, body: body, exclude: excludeMember || "", only: onlyMember || "" }), 600);
+    UrlFetchApp.fetch("https://api.github.com/repos/sprite1603/nazocla-portal/dispatches", {
+      method: "post", muteHttpExceptions: true, contentType: "application/json",
+      headers: { Authorization: "Bearer " + pat, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "nazocla-portal" },
+      payload: JSON.stringify({ event_type: "notify", client_payload: { n: n } })
+    });
+  } catch (e) {}
+}
+// 初回だけ、Apps Script のエディタでこの関数を実行して外部通信の権限を許可する
+function authorizeNotify() { UrlFetchApp.fetch("https://api.github.com/zen", { muteHttpExceptions: true }); }
