@@ -5,7 +5,7 @@
  */
 const TZ = Session.getScriptTimeZone();
 const TEXT_SHEETS = { board: 11, votes: 4 };
-const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions", "tag"], votes: ["pollId", "member", "answers", "at"] };
+const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions", "tag"], votes: ["pollId", "member", "answers", "at"], achievements: ["グループ", "条件の種類", "対象タグ", "必要数", "アイコン", "タイトル", "条件の説明", "詳細説明"] };
 const COLS = { members: 7, matches: 3, games: 4, ratings: 5, events: 8 };
 // members シート: A名前 B ひとこと C好きなゲーム D レート非公開設定 E持っているゲーム F管理者フラグ G非公開ゲーム H ユーザー名 I パスワード(SHA-256) ← ログイン情報もこのシートで一括管理(accounts シートは使わない)
 const EVH = ["date", "title", "time", "place", "by", "game", "members", "tag"];
@@ -84,7 +84,7 @@ function core_() {
   try { const s = JSON.stringify(core); if (s.length < 90000) cache.put("core", s, 600); } catch (e) {}
   return core;
 }
-function snapshot_() { const c = core_(); c.icons = readAll_("icons", 3); c.ok = true; return c; }
+function snapshot_() { const c = core_(); c.icons = readAll_("icons", 3); c.achievements = readAll_("achievements", 8); c.ok = true; return c; } // 実績一覧はキャッシュせず、シートの編集がすぐ反映されるようにする
 function doGet(e) {
   const action = e && e.parameter && e.parameter.action;
   if (action !== "data") return json_({ ok: true, message: "謎クラ BOARDGAME Log API" });
