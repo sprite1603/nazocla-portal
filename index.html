@@ -176,6 +176,8 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .ovl{position:fixed;inset:0;background:rgba(15,20,25,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
 .pop{box-sizing:border-box;background:var(--card);border-radius:14px;padding:20px;max-width:400px;width:100%;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-shadow:0 12px 32px rgba(0,0,0,.35);animation:popin .22s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes popin{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.xclose{float:right;position:sticky;top:0;z-index:3;width:34px;height:34px;margin:-10px -10px 4px 8px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:1.15rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.xclose:active{transform:scale(.92)}
 .pop h3{margin:0 0 12px;font-size:1.05rem}
 .prow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
 .prow:last-child{border-bottom:0}
@@ -798,6 +800,11 @@ await apiPost("pushSub",Object.assign({sub:s.toJSON(),on:true,slim:true},authObj
 }catch(e){status("通知の設定ができませんでした"+(e&&e.code==="too_many"?"(登録できる端末は1人5台までです)":""),true);}
 busy=false;renderPushCard();};}
 $("#topbar").onclick=()=>{try{scrollTo({top:0,behavior:"smooth"});}catch(e){scrollTo(0,0);}};
+// どのポップアップにも、右上に常に見える「×」を付ける(下までスクロールしなくても閉じられる)
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(!(n instanceof Element))return;const list=n.classList&&n.classList.contains("ovl")?[n]:[...n.querySelectorAll?n.querySelectorAll(".ovl"):[]];
+list.forEach(ovl=>{const pop=ovl.querySelector(".pop");if(!pop||pop.querySelector(".xclose"))return;const x=document.createElement("button");x.type="button";x.className="xclose";x.setAttribute("aria-label","閉じる");x.textContent="×";
+x.onclick=ev=>{ev.stopPropagation();const c=[...pop.querySelectorAll("button")].find(b=>b!==x&&(b.classList.contains("pclose")||/^(閉じる|キャンセル|やめる)$/.test(b.textContent.trim())));if(c)c.click();else ovl.remove();};
+pop.insertBefore(x,pop.firstChild);});}))).observe(document.body,{childList:true,subtree:true});
 // ネイティブアプリのように、ピンチ操作・ダブルタップでの拡大縮小を無効にする
 ["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
