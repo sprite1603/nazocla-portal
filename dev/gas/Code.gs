@@ -108,6 +108,7 @@ function doPost(e) {
       case "setDoc": res = setDoc_(b); break;
       case "pushSub": res = pushSub_(b); break;
       case "pushPrefs": res = pushPrefs_(b); break;
+      case "pushTest": res = pushTest_(b); break;
       case "pushSubs": return json_(pushSubs_(b));
       case "pushPrune": return json_(pushPrune_(b));
       case "addPost": res = addPost_(b); break;
@@ -457,6 +458,7 @@ function finalizePost_(b) {
 // ---- スマホへのプッシュ通知 ----
 // 購読情報は push シートに保存(画面には出さない)。送信はGitHub Actions(push.yml)が行い、ここからはその起動だけを依頼する。
 // Script Properties に GITHUB_PAT(リポジトリの Contents 書き込み権限つきトークン)と PUSH_TOKEN(Secrets と同じ文字列)が必要。
+const PUSH_EVENT = "notify-dev"; // 開発用。本番反映時(tools/promote.sh)に "notify" へ置き換わる
 const PUSH_HDR = ["member", "endpoint", "sub", "at"];
 function isAdminName_(acc) { return String(acc.m).toLowerCase() === "admin" || String(acc.u || "").toLowerCase() === "admin"; }
 function pushSub_(b) {
@@ -489,6 +491,13 @@ function pushPrefs_(b) {
   sh.getRange(row, 1, 1, 2).setNumberFormat("@").setValues([[acc.m, val]]);
   return { ok: true };
 }
+// 自分の端末にだけテスト通知を送る(通知の種類の設定に関係なく届く)
+function pushTest_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  if (!PropertiesService.getScriptProperties().getProperty("GITHUB_PAT")) return { ok: false, error: "no_pat" };
+  notify_("test", "テスト通知", "開発環境からのテスト通知です(" + now_() + ")", "", acc.m);
+  return { ok: true };
+}
 function pushTokenOk_(b) { const t = PropertiesService.getScriptProperties().getProperty("PUSH_TOKEN"); return !!t && String(b.token || "") === t; }
 function pushSubs_(b) {
   if (!pushTokenOk_(b)) return { ok: false, error: "auth" };
@@ -498,7 +507,7 @@ function pushSubs_(b) {
   readAll_("push", 4).forEach(r => {
     if (msg.exclude && String(r[0]) === msg.exclude) return;
     if (msg.only && String(r[0]) !== msg.only) return;
-    const k = pm[String(r[0])]; if (k && k.indexOf(msg.kind) < 0) return;
+    const k = pm[String(r[0])]; if (msg.kind !== "test" && k && k.indexOf(msg.kind) < 0) return;
     try { subs.push({ m: String(r[0]), sub: JSON.parse(String(r[2])) }); } catch (e) {}
   });
   return { ok: true, subs: subs, msg: { title: msg.title, body: msg.body } };
@@ -520,7 +529,7 @@ function notify_(kind, title, body, excludeMember, onlyMember) {
     UrlFetchApp.fetch("https://api.github.com/repos/sprite1603/nazocla-portal/dispatches", {
       method: "post", muteHttpExceptions: true, contentType: "application/json",
       headers: { Authorization: "Bearer " + pat, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "nazocla-portal" },
-      payload: JSON.stringify({ event_type: "notify", client_payload: { n: n } })
+      payload: JSON.stringify({ event_type: PUSH_EVENT, client_payload: { n: n } })
     });
   } catch (e) {}
 }

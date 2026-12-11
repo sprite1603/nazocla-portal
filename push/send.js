@@ -1,11 +1,12 @@
 // GitHub Actions から呼ばれ、登録済みの端末へWebプッシュ通知を送る。
 // 必要なSecrets: VAPID_PRIVATE_KEY, PUSH_TOKEN  /  通知の中身は合言葉(client_payload.n)を使ってApps Scriptから受け取る(公開リポジトリに内容が残らないように)
 const fs = require("fs"), webpush = require("web-push");
-const cfg = fs.readFileSync("config.js", "utf8");
-const API = (/apiUrl:\s*"([^"]+)"/.exec(cfg) || [])[1], PUB = (/vapidKey:\s*"([^"]+)"/.exec(cfg) || [])[1];
-const PRIV = process.env.VAPID_PRIVATE_KEY, TOKEN = process.env.PUSH_TOKEN;
-if (!API || !PUB || !PRIV || !TOKEN) { console.error("設定が足りません(config.js の apiUrl/vapidKey、Secrets の VAPID_PRIVATE_KEY/PUSH_TOKEN)"); process.exit(1); }
 const ev = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")), pl = ev.client_payload || {};
+const DEV = ev.action === "notify-dev"; // 開発環境からの通知は dev/config.js の接続先を使う
+const cfg = fs.readFileSync(DEV ? "dev/config.js" : "config.js", "utf8");
+const API = (/apiUrl:\s*"([^"]+)"/.exec(cfg) || [])[1], PUB = (/vapidKey:\s*"([^"]+)"/.exec(cfg) || [])[1];
+const PRIV = process.env.VAPID_PRIVATE_KEY, TOKEN = (DEV && process.env.DEV_PUSH_TOKEN) || process.env.PUSH_TOKEN;
+if (!API || !PUB || !PRIV || !TOKEN) { console.error("設定が足りません(config.js の apiUrl/vapidKey、Secrets の VAPID_PRIVATE_KEY/PUSH_TOKEN)"); process.exit(1); }
 webpush.setVapidDetails("https://sprite1603.github.io/nazocla-portal/", PUB, PRIV);
 (async () => {
   const r = await fetch(API, { method: "POST", redirect: "follow", body: JSON.stringify({ action: "pushSubs", token: TOKEN, n: pl.n || "" }) });
