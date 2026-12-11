@@ -2,7 +2,6 @@
  * 謎クラ（仮）BOARDGAME Log - Google Apps Script バックエンド
  * GitHub Pages 上のサイトから呼ばれる API です。スプレッドシートに紐づけて(拡張機能 → Apps Script)使います。
  * セットアップ手順は README.md を参照してください。
-* [dev] 自動デプロイ確認: 2026-12-11 (GitHub Actions 経由)
  */
 const TZ = Session.getScriptTimeZone();
 const TEXT_SHEETS = { board: 11, votes: 4 };
