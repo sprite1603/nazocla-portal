@@ -174,7 +174,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .icbtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 [hidden]{display:none!important}
 .ovl{position:fixed;inset:0;background:rgba(15,20,25,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
-.pop{background:var(--card);border-radius:14px;padding:20px;max-width:400px;width:100%;box-shadow:0 12px 32px rgba(0,0,0,.35);animation:popin .22s cubic-bezier(.2,.9,.3,1.2)}
+.pop{box-sizing:border-box;background:var(--card);border-radius:14px;padding:20px;max-width:400px;width:100%;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-shadow:0 12px 32px rgba(0,0,0,.35);animation:popin .22s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes popin{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
 .pop h3{margin:0 0 12px;font-size:1.05rem}
 .prow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
