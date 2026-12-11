@@ -7,6 +7,7 @@
   --acc:var(--nc);--acc2:var(--nc-d);--onacc:var(--nc-on);--rise:var(--nc-m);--onrise:var(--nc-on);
   --purple:var(--nc);--purple2:color-mix(in srgb,var(--nc) 60%,#fff);
   --good:#00a98f;--bad:#e0334f;color-scheme:light;
+  --vo:#00875a;--vt:#a15c00;--vx:#d0102f; /* ○△× 明るい背景用(コントラスト4以上) */
 }
 body::before{background:radial-gradient(520px circle at 85% 8%,color-mix(in srgb,var(--nc) 30%,transparent),transparent 60%),radial-gradient(480px circle at 10% 92%,color-mix(in srgb,var(--nc) 18%,transparent),transparent 60%)!important;animation:none!important}
 .topbar{background:#d9d9d9!important;border-bottom:2px solid var(--nc)!important}
