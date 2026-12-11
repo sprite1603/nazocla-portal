@@ -14,11 +14,11 @@
 <style>
 /* 謎解き/脱出ゲーム系ポータルを参考にした、濃紺+オレンジのゲーミフィケーションUI。上部固定ヘッダー+下部固定タブバーの1画面アプリ構成。 */
 :root{
-  --bg:#0b1220;--bg2:#0e1a2e;--card:#131f33;--card2:#182645;--ink:#eef2fa;--mute:#8b9ab0;--line:#243252;
-  --acc:#2fae66;--acc2:#7fe0a6;--onacc:#052b16;--rise:#f5a623;--onrise:#241404;
-  --purple:#7c5cff;--purple2:#b46cff;
-  --good:#28c281;--bad:#f2596b;
-  color-scheme:dark;
+  --bg:#d9d9d9;--bg2:#e9e9e9;--card:#f3f3f3;--card2:#ffffff;--ink:#14262b;--mute:#5f6e73;--line:#c3cdd0;
+  --acc:#00e5ee;--acc2:#007f8a;--onacc:#00262b;--rise:#00b3c2;--onrise:#00262b;
+  --purple:#00e5ee;--purple2:#7df9ff;
+  --good:#00a98f;--bad:#e0334f;
+  color-scheme:light;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
 }
 html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 52px)}
@@ -208,6 +208,32 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .lock .box{background:var(--card);border-radius:22px;padding:14px 26px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-weight:700}
 .spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* ===== 水色×灰色のトンマナ(開発用で試験中) ===== */
+body::before{background:radial-gradient(520px circle at 85% 8%,rgba(0,255,255,.30),transparent 60%),radial-gradient(480px circle at 10% 92%,rgba(0,255,255,.18),transparent 60%)!important;animation:none!important}
+.topbar{background:#d9d9d9!important;border-bottom:2px solid #00ffff!important}
+.brand{font-family:"Liberation Sans Narrow","Arial Narrow","Oswald",sans-serif!important;font-weight:700!important;font-size:1.35rem!important;letter-spacing:.08em;color:#00c8d2!important;text-transform:uppercase}
+.logo{background:#00ffff!important;box-shadow:none!important;color:#00262b}
+h2{font-family:"Liberation Sans Narrow","Arial Narrow","Oswald",sans-serif!important;font-weight:700!important;letter-spacing:.08em;color:var(--ink)}
+h2::after{content:"";flex:1;height:1px;background:#00ffff;margin-left:6px}
+.card,.pop{box-shadow:none!important;border-radius:20px!important;border:1px solid #fff!important;background:#f1f1f1!important}
+.btn{background:#00ffff!important;color:#00262b!important;box-shadow:none!important;border:0!important;font-weight:800}
+.btn.sub{background:transparent!important;border:1.5px solid #00cfd8!important;color:#007f8a!important}
+.tabbar{background:#ececec!important;border-top:2px solid #00ffff!important}
+.tabbar button[aria-selected=true]{background:#00ffff!important;color:#00262b!important}
+.tabbar button.fab[aria-selected=true]{background:transparent!important}
+.cd{background:#f1f1f1!important;border-color:#fff!important;color:var(--ink)!important}
+.cd.sel{background:#00ffff!important;color:#00262b!important}
+.cd.today{outline:2px solid #00ffff}
+.chip{background:#fff!important;border-color:#bfe9ec!important;color:#007f8a!important}
+.chip.on,.chip.on:hover{background:#00ffff!important;color:#00262b!important}
+.tagb{background:#fff!important}
+.chip.tagc,.chip.tagc:hover{border-color:var(--tc)!important;color:color-mix(in srgb,var(--tc) 55%,#000)!important;background:color-mix(in srgb,var(--tc) 14%,#fff)!important}
+.chip.tagc.on,.chip.tagc.on:hover{background:var(--tc)!important;color:#0b1220!important}
+.tagb{color:color-mix(in srgb,var(--tc) 55%,#000)!important}
+.postfab{background:#00ffff!important;color:#00262b!important;box-shadow:0 6px 18px rgba(0,200,210,.45)!important}
+#ldr,#toast,.lock .box{box-shadow:0 8px 22px rgba(0,60,70,.18)!important}
+.lock{background:rgba(217,217,217,.55)!important}
 </style></head><body>
 <header class="topbar" id="topbar" style="cursor:pointer" role="button" aria-label="ページの先頭に戻る"><div class="topbar-inner"><span class="logo">🎲</span><span class="brand">NAZOCLA Portal</span></div></header>
 <main>
