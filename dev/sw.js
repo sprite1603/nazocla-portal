@@ -1,6 +1,11 @@
-// 通知を受け取って表示するだけのService Worker(キャッシュはしない)
+// 通知の表示と、画面ファイルを常に最新に確認する(ホーム画面から開いたときに古い版が残らないようにする)Service Worker
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", e => {
+  const r = e.request;
+  if (r.method !== "GET" || new URL(r.url).origin !== self.location.origin) return;
+  e.respondWith(fetch(r, { cache: "no-cache" }).catch(() => fetch(r)));
+});
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : "" }; }
