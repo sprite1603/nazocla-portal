@@ -90,7 +90,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .cd.empty{background:none;cursor:default;aspect-ratio:auto;height:0;border:0}
 .cd.today{border-color:var(--acc)}
 .cd.sel{background:var(--acc);color:var(--onacc)}
-.cd .dot{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);min-width:6px;height:6px;border-radius:99px;background:var(--rise);font-style:normal;font-size:.55rem;line-height:6px;color:transparent}
+.cd .dots{position:absolute;bottom:3px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:2px;height:6px;pointer-events:none}
+.cd .dots i{width:6px;height:6px;border-radius:50%;background:var(--rise);flex:none;box-shadow:0 0 0 1px var(--card)}
+.cd .dots b{font-size:.55rem;line-height:6px;font-weight:700;color:var(--mute)}
+.cd.sel .dots i{box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
 .stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
 .stat{border-radius:12px;padding:12px 10px;text-align:center;border:1px solid var(--line)}
 .stat .n{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900;font-size:1.35rem;font-variant-numeric:tabular-nums}
@@ -687,10 +690,11 @@ function renderCal(box){const me=curMemberName(),today=ymd(new Date());
 if(!calMonth){const t=new Date();calMonth=new Date(t.getFullYear(),t.getMonth(),1);}
 if(!calSel)calSel=today;
 const y=calMonth.getFullYear(),mo=calMonth.getMonth(),first=new Date(y,mo,1).getDay(),dim=new Date(y,mo+1,0).getDate();
-const cnt={},dtag={};events.forEach(e=>{cnt[e.date]=(cnt[e.date]||0)+1;dtag[e.date]=(e.date in dtag&&dtag[e.date]!==e.tag)?"":e.tag;});
+const evd={};events.slice().sort((a,b)=>String(a.time).localeCompare(String(b.time))).forEach(e=>{(evd[e.date]=evd[e.date]||[]).push(e);});
+const dotsHTML=list=>{if(!list)return'';const MAX=4,over=list.length>MAX,show=over?list.slice(0,MAX-1):list;return'<span class="dots">'+show.map(e=>'<i'+(e.tag&&TAG_COL[e.tag]?' style="background:'+TAG_COL[e.tag]+'"':'')+'></i>').join("")+(over?'<b>+'+(list.length-(MAX-1))+'</b>':'')+'</span>';};
 let cells="";for(let i=0;i<first;i++)cells+='<span class="cd empty"></span>';
 for(let d=1;d<=dim;d++){const k=y+"-"+String(mo+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),dow=(first+d-1)%7;
-cells+='<button type="button" class="cd'+(k===today?" today":"")+(k===calSel?" sel":"")+(dow===0?" sun":dow===6?" sat":"")+'" data-d="'+k+'"><span>'+d+'</span>'+(cnt[k]?'<i class="dot"'+(dtag[k]&&TAG_COL[dtag[k]]?' style="background:'+TAG_COL[dtag[k]]+'"':'')+'>'+(cnt[k]>1?cnt[k]:"")+'</i>':'')+'</button>';}
+cells+='<button type="button" class="cd'+(k===today?" today":"")+(k===calSel?" sel":"")+(dow===0?" sun":dow===6?" sat":"")+'" data-d="'+k+'"><span>'+d+'</span>'+dotsHTML(evd[k])+'</button>';}
 const dayEv=events.filter(e=>e.date===calSel).sort((a,b)=>a.time.localeCompare(b.time));
 const up=events.filter(e=>e.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,5);
 const wd="日月火水木金土"[new Date(calSel+"T00:00:00").getDay()];
