@@ -9,7 +9,9 @@ function apply(i){
   try{localStorage.setItem(K,String(i));}catch(e){}
   [].forEach.call(document.querySelectorAll("#thm button"),function(b,j){b.classList.toggle("on",j===i+1);});
 }
+var BAR_CSS="#thm{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:36;display:flex;justify-content:center;gap:8px;pointer-events:none}#thm button{pointer-events:auto;box-sizing:border-box;width:26px;height:26px;min-width:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.35);padding:0;margin:0;cursor:pointer;font:inherit;line-height:1}#thm button.on{outline:2px solid #888;outline-offset:1px}#thm button.off{background:#0b1220;color:#fff;font-size:.62rem;font-weight:800;display:flex;align-items:center;justify-content:center}";
 function build(){
+  var st=document.createElement("style");st.textContent=BAR_CSS;document.head.appendChild(st);
   var bar=document.createElement("div");bar.id="thm";
   var o=document.createElement("button");o.className="off";o.textContent="元";o.title="元のダーク配色";o.onclick=function(){apply(-1);};bar.appendChild(o);
   C.forEach(function(c,i){var b=document.createElement("button");b.style.background=c[1];b.title=c[0];b.setAttribute("aria-label",c[0]);b.onclick=function(){apply(i);};bar.appendChild(b);});
