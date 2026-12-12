@@ -34,3 +34,22 @@ h2::after{content:"";flex:1;height:1px;background:var(--nc);margin-left:6px}
 .postfab{background:var(--nc)!important;color:var(--nc-on)!important;box-shadow:0 6px 18px color-mix(in srgb,var(--nc) 45%,transparent)!important}
 #ldr,#toast,.lock .box{box-shadow:0 8px 22px rgba(0,0,0,.18)!important}
 .lock{background:rgba(217,217,217,.55)!important}
+
+/* ダークモード: 元の濃紺の背景に、選んだ色をアクセントとして使う(html[data-dm=dark]) */
+:root[data-dm=dark]{
+  --bg:#0b1220;--bg2:#0e1a2e;--card:#131f33;--card2:#182645;--ink:#eef2fa;--mute:#8b9ab0;--line:#243252;
+  --nc-d:color-mix(in srgb,var(--nc) 70%,#fff);--nc-m:var(--nc);
+  --good:#28c281;--bad:#f2596b;--vo:#5fd38d;--vt:#f6c453;--vx:#f56a7a;color-scheme:dark;
+}
+:root[data-dm=dark] .topbar{background:#0e1a2e!important}
+:root[data-dm=dark] .card,:root[data-dm=dark] .pop{background:var(--card)!important;border:1px solid var(--line)!important}
+:root[data-dm=dark] .tabbar{background:#0e1a2e!important}
+:root[data-dm=dark] .cd{background:var(--card)!important;border-color:var(--line)!important;color:var(--ink)!important}
+:root[data-dm=dark] .cd.sel{background:var(--nc)!important;color:var(--nc-on)!important}
+:root[data-dm=dark] .chip{background:var(--card2)!important;border-color:color-mix(in srgb,var(--nc) 45%,var(--line))!important;color:var(--nc-d)!important}
+:root[data-dm=dark] .chip.on,:root[data-dm=dark] .chip.on:hover{background:var(--nc)!important;color:var(--nc-on)!important}
+:root[data-dm=dark] .chip.tagc,:root[data-dm=dark] .chip.tagc:hover{border-color:var(--tc)!important;color:color-mix(in srgb,var(--tc) 70%,#fff)!important;background:color-mix(in srgb,var(--tc) 18%,var(--card))!important}
+:root[data-dm=dark] .chip.tagc.on,:root[data-dm=dark] .chip.tagc.on:hover{background:var(--tc)!important;color:#0b1220!important}
+:root[data-dm=dark] .tagb{background:var(--card2)!important;color:color-mix(in srgb,var(--tc) 70%,#fff)!important}
+:root[data-dm=dark] .lock{background:rgba(11,18,32,.6)!important}
+:root[data-dm=dark] #ldr,:root[data-dm=dark] #toast,:root[data-dm=dark] .lock .box{box-shadow:0 8px 22px rgba(0,0,0,.5)!important}
