@@ -91,6 +91,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .cd.empty{background:none;cursor:default;aspect-ratio:auto;height:0;border:0}
 .cd.today{border-color:var(--acc)}
 .cd.sel{background:var(--acc);color:var(--onacc)}
+.calflt{display:flex;gap:8px;margin:2px 0 10px}.calflt .chip{flex:1;justify-content:center;text-align:center}
 .cd .dots{position:absolute;bottom:3px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:2px;height:6px;pointer-events:none}
 .cd .dots i{width:6px;height:6px;border-radius:50%;background:var(--rise);flex:none;box-shadow:0 0 0 1px var(--card)}
 .cd .dots b{font-size:.55rem;line-height:6px;font-weight:700;color:var(--mute)}
@@ -239,7 +240,7 @@ const EV_TAGS=["謎解き公演","持ち帰り謎","ボードゲーム","マダ�
 const TAG_COL={"謎解き公演":"#b794f6","持ち帰り謎":"#5fd38d","ボードゲーム":"#f6d453","マダミス":"#f56a7a","旅行":"#63b3ed","その他":"#a0aec0"};
 const tagVar=t=>'--tc:'+(TAG_COL[t]||"#a0aec0");
 const tagBadge=t=>t?' <span class="tagb" style="'+tagVar(t)+'">'+esc(t)+'</span>':'';
-let calAnim="",events=[],board=[],votes=[],calMonth=null,calSel="",dbc=null,assetsC=null,members=[],matches=[],accounts=[],games=[],gameMeta={},busy=false;
+let calMine=(()=>{try{return localStorage.getItem("cal_mine")==="1";}catch(e){return false;}})(),calAnim="",events=[],board=[],votes=[],calMonth=null,calSel="",dbc=null,assetsC=null,members=[],matches=[],accounts=[],games=[],gameMeta={},busy=false;
 let profiles={}; // profiles: memberName -> {iconUrl}
 let gameIcons={}; // gameIcons: gameName -> {iconUrl}
 function curUser(){return localStorage.getItem("bg_user")||null;}
@@ -694,22 +695,24 @@ return'<div class="card" style="margin-bottom:6px"><div style="display:flex;just
 function renderCal(box){const me=curMemberName(),today=ymd(new Date());
 if(!calMonth){const t=new Date();calMonth=new Date(t.getFullYear(),t.getMonth(),1);}
 if(!calSel)calSel=today;
+const mine=me&&calMine,evs=mine?events.filter(e=>e.by===me||(e.mem||[]).includes(me)):events;
 const y=calMonth.getFullYear(),mo=calMonth.getMonth(),first=new Date(y,mo,1).getDay(),dim=new Date(y,mo+1,0).getDate();
-const evd={};events.slice().sort((a,b)=>String(a.time).localeCompare(String(b.time))).forEach(e=>{for(let k=e.date,i=0;k<=evLast(e)&&i<62;k=addDayStr(k,1),i++)(evd[k]=evd[k]||[]).push(e);});
+const evd={};evs.slice().sort((a,b)=>String(a.time).localeCompare(String(b.time))).forEach(e=>{for(let k=e.date,i=0;k<=evLast(e)&&i<62;k=addDayStr(k,1),i++)(evd[k]=evd[k]||[]).push(e);});
 const dotsHTML=list=>{if(!list)return'';const MAX=4,over=list.length>MAX,show=over?list.slice(0,MAX-1):list;return'<span class="dots">'+show.map(e=>'<i style="background:'+(TAG_COL[e.tag]||"#a0aec0")+'"></i>').join("")+(over?'<b>+'+(list.length-(MAX-1))+'</b>':'')+'</span>';};
 let cells="";for(let i=0;i<first;i++)cells+='<span class="cd empty"></span>';
 for(let d=1;d<=dim;d++){const k=y+"-"+String(mo+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),dow=(first+d-1)%7;
 cells+='<button type="button" class="cd'+(k===today?" today":"")+(k===calSel?" sel":"")+(dow===0?" sun":dow===6?" sat":"")+'" data-d="'+k+'"><span>'+d+'</span>'+dotsHTML(evd[k])+'</button>';}
-const dayEv=events.filter(e=>evOn(e,calSel)).sort((a,b)=>a.time.localeCompare(b.time));
-const up=events.filter(e=>evLast(e)>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,5);
+const dayEv=evs.filter(e=>evOn(e,calSel)).sort((a,b)=>a.time.localeCompare(b.time));
+const up=evs.filter(e=>evLast(e)>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,5);
 const wd="日月火水木金土"[new Date(calSel+"T00:00:00").getDay()];
-box.innerHTML='<div class="calhead"><button type="button" class="btn sub" id="cprev" aria-label="前の月">‹</button><b>'+y+'年'+(mo+1)+'月</b><button type="button" class="btn sub" id="cnext" aria-label="次の月">›</button></div><div class="calgrid"><span class="cw sun">日</span><span class="cw">月</span><span class="cw">火</span><span class="cw">水</span><span class="cw">木</span><span class="cw">金</span><span class="cw sat">土</span>'+cells+'</div>'
+box.innerHTML=(me?'<div class="calflt" role="group" aria-label="表示する予定"><button type="button" class="chip'+(mine?'':' on')+'" data-f="all">すべての予定</button><button type="button" class="chip'+(mine?' on':'')+'" data-f="mine">自分の予定のみ</button></div>':'')+'<div class="calhead"><button type="button" class="btn sub" id="cprev" aria-label="前の月">‹</button><b>'+y+'年'+(mo+1)+'月</b><button type="button" class="btn sub" id="cnext" aria-label="次の月">›</button></div><div class="calgrid"><span class="cw sun">日</span><span class="cw">月</span><span class="cw">火</span><span class="cw">水</span><span class="cw">木</span><span class="cw">金</span><span class="cw sat">土</span>'+cells+'</div>'
 +'<div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px"><h2 style="margin:0">'+esc(calSel.replace(/-/g,"/"))+'('+wd+')の予定</h2><button type="button" class="btn" id="evadd" style="padding:6px 12px;font-size:.85rem">＋ 追加</button></div>'
 +(dayEv.length?dayEv.map(e=>evCard(e,me)).join(""):'<p class="empty" style="padding:8px 0">この日の予定はありません。</p>')
 +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>これからの予定</h2><button type="button" class="btn sub" id="evbulk" style="padding:6px 10px;font-size:.78rem;white-space:nowrap">📲 まとめて追加</button></div>'+(up.length?up.map(e=>'<div class="card clk upev" data-d="'+e.date+'" style="margin-bottom:6px;padding:10px 14px"><b>'+esc(mdStr(e.date)+(e.end?"〜"+mdStr(e.end):""))+' '+(e.time?esc(e.time)+' ':'')+esc(e.title)+'</b>'+tagBadge(e.tag)+(e.place?'<p style="margin:2px 0;font-size:.8rem">📍 '+esc(e.place)+'</p>':'')+'</div>').join(""):'<p class="empty" style="padding:8px 0">今後の予定はまだありません。</p>');
 const go=n=>{calMonth=new Date(y,mo+n,1);calAnim=n>0?"anext":"aprev";renderCal(box);};
 if(calAnim){box.querySelectorAll(".calgrid,.calhead b").forEach(x=>x.classList.add(calAnim));calAnim="";}
 $("#evbulk").onclick=showCalBulkPopup;
+box.querySelectorAll(".calflt .chip").forEach(b=>b.onclick=()=>{calMine=b.dataset.f==="mine";try{localStorage.setItem("cal_mine",calMine?"1":"0");}catch(e){}renderCal(box);});
 $("#cprev").onclick=()=>go(-1);$("#cnext").onclick=()=>go(1);
 {const g=box.querySelector(".calgrid");let sx=0,sy=0,ok=false;
 g.style.touchAction="pan-y";
