@@ -280,7 +280,7 @@ let SD=null,SDdirty=true,pend=[];
 function authObj(){const u=localStorage.getItem("bg_user"),p=localStorage.getItem("bg_ph");return u&&p?{u:u,passHash:p}:{};}
 async function sha256Hex(s){const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");}
 function cacheSave(){try{localStorage.setItem("bg_cache",JSON.stringify(SD));}catch(e){}}
-async function apiGet(){const au=authObj();const r=au.u?await fetch(API_URL,{method:"POST",body:JSON.stringify(Object.assign({action:"data"},au))}):await fetch(API_URL+"?action=data");const j=await r.json();if(!j||!j.ok)throw new Error("データを取得できませんでした");return j;}
+async function apiGet(){const au=authObj(),fr=window.FRESH?1:0;window.FRESH=0;const r=au.u?await fetch(API_URL,{method:"POST",body:JSON.stringify(Object.assign({action:"data",fresh:fr},au))}):await fetch(API_URL+"?action=data"+(fr?"&fresh=1":""));const j=await r.json();if(!j||!j.ok)throw new Error("データを取得できませんでした");return j;}
 async function fetchSD(){SD=await apiGet();SDdirty=false;cacheSave();}
 async function apiPost(action,data){const r=await fetch(API_URL,{method:"POST",body:JSON.stringify(Object.assign({action:action},data||{}))});const j=await r.json();
 if(!j.ok){const e=new Error(j.message||j.error||"error");e.code=j.error;throw e;}
@@ -819,7 +819,7 @@ addEventListener("touchmove",e=>{if(!act)return;const dy=e.touches[0].clientY-sy
 pull=Math.min(dy*.5,80);if(pull>=60&&!armed){armed=true;}else if(pull<60&&armed)armed=false;ind.textContent=pull>=60?"↻ 離すと更新":"↓ 引っ張って更新";ind.style.opacity=String(Math.min(pull/60,1));ind.style.transform="translate(-50%,"+(pull-40)+"px)";},{passive:true});
 addEventListener("touchend",async()=>{if(!act)return;act=false;
 if(pull>=60){loading=true;ind.textContent="更新中…";ind.style.transition="transform .2s";ind.style.transform="translate(-50%,10px)";
-try{await loadAll(true);}catch(e){}
+window.FRESH=1;try{await loadAll(true);}catch(e){}
 loading=false;}
 pull=0;hide();},{passive:true});
 addEventListener("touchcancel",()=>{act=false;pull=0;hide();},{passive:true});})();

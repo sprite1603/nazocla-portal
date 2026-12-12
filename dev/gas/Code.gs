@@ -73,8 +73,8 @@ function memberRows_() {
 function isAdmin_(acc) { const m = memberRows_().find(x => x.name === acc.m); return !!(m && m.admin); }
 
 // 全データをまとめて返す。アイコン以外はスクリプトキャッシュに入れて読み込みを速くする(書き込みのたびに破棄)。
-function core_() {
-  const cache = CacheService.getScriptCache(), hit = cache.get("core");
+function core_(fresh) {
+  const cache = CacheService.getScriptCache(), hit = fresh ? null : cache.get("core"); // fresh: スプレッドシートを直接編集したあとなど、キャッシュを使わず読み直す
   if (hit) { try { return JSON.parse(hit); } catch (e) {} }
   const core = {
     members: readAll_("members", 7), matches: readAll_("matches", 3), games: readAll_("games", 4),
@@ -84,11 +84,11 @@ function core_() {
   try { const s = JSON.stringify(core); if (s.length < 90000) cache.put("core", s, 600); } catch (e) {}
   return core;
 }
-function snapshot_() { const c = core_(); c.icons = readAll_("icons", 3); c.achievements = readAll_("achievements", 8); c.ok = true; return c; } // 実績一覧はキャッシュせず、シートの編集がすぐ反映されるようにする
+function snapshot_(fresh) { const c = core_(fresh); c.icons = readAll_("icons", 3); c.achievements = readAll_("achievements", 8); c.ok = true; return c; } // 実績一覧はキャッシュせず、シートの編集がすぐ反映されるようにする
 function doGet(e) {
   const action = e && e.parameter && e.parameter.action;
   if (action !== "data") return json_({ ok: true, message: "謎クラ BOARDGAME Log API" });
-  return json_(snapshot_());
+  return json_(snapshot_(e.parameter.fresh === "1"));
 }
 
 function doPost(e) {
@@ -100,7 +100,7 @@ function doPost(e) {
     try { repairNames_(); } catch (err) {}
     let res;
     switch (b.action) {
-      case "data": { const a = verify_(b.u, b.passHash), s = snapshot_(); if (a) priv_(s, a); return json_(s); }
+      case "data": { const a = verify_(b.u, b.passHash), s = snapshot_(b.fresh === 1); if (a) priv_(s, a); return json_(s); }
       case "login": { const a = verify_(b.u, b.passHash); return json_(a ? { ok: true, name: a.m } : { ok: false, error: "invalid_login" }); }
       case "signup": res = signup_(b); break;
       case "write": res = write_(b); break;
