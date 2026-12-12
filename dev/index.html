@@ -268,11 +268,11 @@ const mg={server_not_connected:"データに接続できませんでした。し
 if(admin){status(e&&e.code==="tool_error"?"スプレッドシートからエラー: "+e.message:(ma[e&&e.code]||"うまくいきませんでした("+(e&&e.code||"不明")+")。"),true);}
 else{status((mg[e&&e.code])||"うまくいきませんでした。しばらくしてからもう一度お試しください。",true);}}
 function avatarHTML(name,cls){const p=profiles[name];cls=cls||"ic";
-if(p&&p.iconUrl)return'<img class="'+cls+'" src="'+esc(p.iconUrl)+'" alt="">';
+if(p&&p.iconUrl)return'<img class="'+cls+'" src="'+esc(p.iconUrl)+'" alt="" referrerpolicy="no-referrer" loading="lazy">';
 const ch=esc((name||"?").trim()[0]||"?");
 return'<span class="'+cls+'" style="display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--mute)">'+ch+'</span>';}
 function gameIconHTML(name,cls){const p=gameIcons[name];cls=cls||"ic";
-if(p&&p.iconUrl)return'<img class="'+cls+'" src="'+esc(p.iconUrl)+'" alt="">';
+if(p&&p.iconUrl)return'<img class="'+cls+'" src="'+esc(p.iconUrl)+'" alt="" referrerpolicy="no-referrer" loading="lazy">';
 const ch=esc((name||"?").trim()[0]||"?");
 return'<span class="'+cls+'" style="display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--mute)">'+ch+'</span>';}
 // ---- データ層: GitHub Pages から Google Apps Script(スプレッドシート)の API を呼ぶ ----
@@ -293,7 +293,7 @@ async function writeRange(range,values){if(/^ratings!/.test(range)){pend.push({r
 await flushW();await apiPost("write",Object.assign({ops:[{range:range,values:values}]},authObj()));}
 async function appendRow(sheet,cols){await flushW();await apiPost("append",Object.assign({sheet:sheet,cols:cols},authObj()));}
 function isQuotaErr(e){return false;}
-function blobUrl(id){return id?(String(id).indexOf("data:")===0?id:"/_blob/"+id):null;}
+function blobUrl(id){return id?(String(id).indexOf("data:")===0||/^https:\/\//.test(String(id))?id:"/_blob/"+id):null;} // data:画像、またはwebの画像URL(https)
 function readImageResized(file,maxDim,quality){return new Promise((resolve,reject)=>{const img=new Image();const url=URL.createObjectURL(file);
 img.onload=()=>{let w=img.width,h=img.height;if(w>h){if(w>maxDim){h=Math.round(h*maxDim/w);w=maxDim;}}else{if(h>maxDim){w=Math.round(w*maxDim/h);h=maxDim;}}
 const cv=document.createElement("canvas");cv.width=w;cv.height=h;const ctx=cv.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
