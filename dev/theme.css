@@ -21,6 +21,8 @@ h2::after{content:"";flex:1;height:1px;background:var(--nc);margin-left:6px}
 .tabbar{background:#ececec!important;border-top:2px solid var(--nc)!important}
 .tabbar button[aria-selected=true]{background:var(--nc)!important;color:var(--nc-on)!important}
 .tabbar button.fab[aria-selected=true]{background:transparent!important}
+.tabbar button.fab[aria-selected=true] .ti{background:var(--nc)!important;color:var(--nc-on)!important;border-color:var(--nc)!important}
+.tabbar button.fab[aria-selected=true] .tl{color:var(--nc-d,var(--nc))!important;font-weight:700}
 .cd{background:#f1f1f1!important;border-color:#fff!important;color:var(--ink)!important}
 .cd.sel{background:var(--nc)!important;color:var(--nc-on)!important}
 .cd.today{outline:2px solid var(--nc)}
