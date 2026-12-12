@@ -623,8 +623,8 @@ ovl.innerHTML='<div class="pop" role="dialog" aria-label="投稿の詳細" style
 +(p.img?'<img class="pimg" data-iid="'+esc(p.img)+'" alt="投稿の画像" style="display:block;max-width:100%;max-height:60vh;border-radius:8px;margin:8px 0;background:var(--bg);min-height:60px">':'')
 +postStatusHTML(p)+(l.length?'<p style="margin:6px 0 0;font-size:.75rem;word-break:break-all">🙋 '+l.map(esc).join("、")+'</p>':'')
 +commentsHTML(p,me)+(me?'':'<p style="font-size:.78rem;color:var(--mute);margin:6px 0 0">返信するにはログインしてください</p>')
-+'<button type="button" class="btn sub dclose" style="margin-top:12px;width:100%">閉じる</button></div>';
-ovl.querySelector(".dclose").onclick=close;loadPostImages(ovl);
++'</div>';
+loadPostImages(ovl);
 ovl.querySelectorAll(".cf").forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(!needLogin())return;const t=f.c.value.trim();if(!t)return;await act(()=>apiPost("addComment",Object.assign({id:f.dataset.pid,text:t},authObj())),"返信しました");draw();});
 ovl.querySelectorAll(".cdel").forEach(b=>b.onclick=async()=>{await act(()=>apiPost("deleteComment",Object.assign({cid:b.dataset.cid},authObj())),"削除しました");draw();});};
 draw();}
