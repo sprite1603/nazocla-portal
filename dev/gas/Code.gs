@@ -4,8 +4,8 @@
  * セットアップ手順は README.md を参照してください。
  */
 const TZ = Session.getScriptTimeZone();
-const TEXT_SHEETS = { board: 11, votes: 4 };
-const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions", "tag"], votes: ["pollId", "member", "answers", "at"], achievements: ["グループ", "条件の種類", "対象タグ", "必要数", "アイコン", "タイトル", "条件の説明", "詳細説明"] };
+const TEXT_SHEETS = { board: 12, votes: 4, comments: 5, images: 2 };
+const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions", "tag", "image"], comments: ["id", "postId", "by", "text", "at"], images: ["id", "data"], votes: ["pollId", "member", "answers", "at"], achievements: ["グループ", "条件の種類", "対象タグ", "必要数", "アイコン", "タイトル", "条件の説明", "詳細説明"] };
 const COLS = { members: 7, matches: 3, games: 4, ratings: 5, events: 9 };
 // members シート: A名前 B ひとこと C好きなゲーム D レート非公開設定 E持っているゲーム F管理者フラグ G非公開ゲーム H ユーザー名 I パスワード(SHA-256) ← ログイン情報もこのシートで一括管理(accounts シートは使わない)
 const EVH = ["date", "title", "time", "place", "by", "game", "members", "tag", "end"];
@@ -79,7 +79,7 @@ function core_(fresh) {
   const core = {
     members: readAll_("members", 7), matches: readAll_("matches", 3), games: readAll_("games", 4),
     ratings: readAll_("ratings", 5), accounts: accountRows_().map(a => [a.u, "", a.m]), // パスワードは返さない
-    events: readAll_("events", 9), board: readAll_("board", 11), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
+    events: readAll_("events", 9), board: readAll_("board", 12), comments: readAll_("comments", 5), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
   };
   try { const s = JSON.stringify(core); if (s.length < 90000) cache.put("core", s, 600); } catch (e) {}
   return core;
@@ -87,6 +87,7 @@ function core_(fresh) {
 function snapshot_(fresh) { const c = core_(fresh); c.icons = readAll_("icons", 3); c.achievements = readAll_("achievements", 8); c.ok = true; return c; } // 実績一覧はキャッシュせず、シートの編集がすぐ反映されるようにする
 function doGet(e) {
   const action = e && e.parameter && e.parameter.action;
+  if (action === "img") return json_(imageOf_(e.parameter.id));
   if (action !== "data") return json_({ ok: true, message: "謎クラ BOARDGAME Log API" });
   return json_(snapshot_(e.parameter.fresh === "1"));
 }
@@ -114,6 +115,8 @@ function doPost(e) {
       case "addPost": res = addPost_(b); break;
       case "deletePost": res = deletePost_(b); break;
       case "reactPost": res = reactPost_(b); break;
+      case "addComment": res = addComment_(b); break;
+      case "deleteComment": res = deleteComment_(b); break;
       case "startPoll": res = startPoll_(b); break;
       case "cancelPoll": res = cancelPoll_(b); break;
       case "votePost": res = votePost_(b); break;
@@ -353,7 +356,7 @@ function cleanCands_(cands) {
   return cands.filter((c, i) => /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(-\d{2}:\d{2})?)?$/.test(c) && cands.indexOf(c) === i).slice(0, 20);
 }
 function postOf_(b, acc, needOwner) {
-  const f = findById_("board", 11, b.id);
+  const f = findById_("board", 12, b.id);
   if (!f) return { err: { ok: false, error: "not_found" } };
   if (needOwner && !isOwner_(f.vals[1], f.vals[0], acc) && !isAdmin_(acc)) return { err: { ok: false, error: "forbidden" } };
   return { f: f };
@@ -362,16 +365,61 @@ function addPost_(b) {
   const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
   const text = txt_(b.text, 300).trim(); if (!text) return { ok: false, error: "invalid" };
   const id = nid_(), cands = cleanCands_(b.cands);
-  appendText_("board", [id, b.anon ? anonTag_(acc.m, id) : acc.m, text, txt_(b.game, 60), "", now_(), cands.length ? "poll" : "", cands.join("|"), "", "", cands.length ? cleanTag_(b.tag) : ""]);
+  let imgId = "";
+  if (b.image) { const d = String(b.image); if (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(d) || d.length > 49000) return { ok: false, error: "image_too_large" }; imgId = nid_(); appendText_("images", [imgId, d]); }
+  appendText_("board", [id, b.anon ? anonTag_(acc.m, id) : acc.m, text, txt_(b.game, 60), "", now_(), cands.length ? "poll" : "", cands.join("|"), "", "", cands.length ? cleanTag_(b.tag) : "", imgId]);
   const who = (b.anon || isAdminName_(acc)) ? "匿名" : acc.m;
-  notify_("post", "新しい投稿", who + ": " + (text.length > 60 ? text.slice(0, 60) + "…" : text) + (cands.length ? "(日程調整あり)" : ""), acc.m);
+  notify_("post", "新しい投稿", who + ": " + (text.length > 60 ? text.slice(0, 60) + "…" : text) + (cands.length ? "(日程調整あり)" : "") + (imgId ? " 📷" : ""), acc.m);
   return { ok: true };
 }
 function deletePost_(b) {
   const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
   const r = postOf_(b, acc, true); if (r.err) return r.err;
+  const imgId = String(r.f.vals[11] || "");
   r.f.sh.deleteRow(r.f.row);
   deleteVotes_(b.id);
+  deleteBy_("comments", 5, 1, b.id);
+  if (imgId) deleteBy_("images", 2, 0, imgId);
+  return { ok: true };
+}
+// 指定した列の値が一致する行を消す(コメント・画像の後始末)
+function deleteBy_(name, width, col, val) {
+  const sh = sheet_(name, HDR[name]), rows = readAll_(name, width);
+  for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][col]) === String(val)) sh.deleteRow(i + 2);
+}
+function imageOf_(id) {
+  id = String(id || ""); if (!/^[0-9a-f]{10}$/.test(id)) return { ok: false, error: "invalid" };
+  const cache = CacheService.getScriptCache(), hit = cache.get("img_" + id);
+  if (hit) return { ok: true, data: hit };
+  const sh = sheet_("images", HDR.images), last = sh.getLastRow();
+  if (last < 2) return { ok: false, error: "not_found" };
+  const ids = sh.getRange(2, 1, last - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) { const d = String(sh.getRange(i + 2, 2).getValue()); try { if (d.length < 90000) cache.put("img_" + id, d, 3600); } catch (e) {} return { ok: true, data: d }; }
+  return { ok: false, error: "not_found" };
+}
+// ---- コメント(投稿への返信) ----
+function addComment_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const text = txt_(b.text, 200).trim(); if (!text) return { ok: false, error: "invalid" };
+  const r = postOf_(b, acc, false); if (r.err) return r.err;
+  appendText_("comments", [nid_(), String(b.id), acc.m, text, now_()]);
+  try {
+    const vals = r.f.vals, id = String(vals[0]), by = String(vals[1]);
+    let owner = by;
+    if (by.indexOf("匿名:") === 0) { owner = ""; memberRows_().some(m => { if (anonTag_(m.name, id) === by) { owner = m.name; return true; } return false; }); }
+    if (owner && owner !== acc.m) {
+      const t = String(vals[2] || ""), brief = t.length > 30 ? t.slice(0, 30) + "…" : t;
+      notify_("comment", "投稿に返信がありました", acc.m + "さん: " + (text.length > 60 ? text.slice(0, 60) + "…" : text) + "(" + brief + ")", "", owner);
+    }
+  } catch (e) {}
+  return { ok: true };
+}
+function deleteComment_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const f = findById_("comments", 5, b.cid);
+  if (!f) return { ok: false, error: "not_found" };
+  if (String(f.vals[2]) !== acc.m && !isAdmin_(acc)) return { ok: false, error: "forbidden" };
+  f.sh.deleteRow(f.row);
   return { ok: true };
 }
 function deleteVotes_(id) {
@@ -478,7 +526,7 @@ function pushSub_(b) {
   return { ok: true };
 }
 // 通知の種類ごとのオン/オフ(利用者ごと)。行がない人は全部オン
-const NOTIF_KINDS = ["post", "final", "react"];
+const NOTIF_KINDS = ["post", "final", "react", "comment", "remind"];
 function prefsMap_() {
   const m = {}; readAll_("notifyprefs", 2).forEach(r => { m[String(r[0])] = String(r[1]) === "-" ? [] : String(r[1]).split(",").filter(Boolean); }); return m;
 }
@@ -537,3 +585,35 @@ function notify_(kind, title, body, excludeMember, onlyMember) {
 }
 // 初回だけ、Apps Script のエディタでこの関数を実行して外部通信の権限を許可する
 function authorizeNotify() { UrlFetchApp.fetch("https://api.github.com/zen", { muteHttpExceptions: true }); }
+
+
+// ---- 予定のリマインド(前日の夜・当日の朝) ----
+// 初回だけ、Apps Script のエディタで setupReminders を実行する(時間トリガーが作られ、権限の許可を求められる)
+function setupReminders() {
+  ScriptApp.getProjectTriggers().forEach(t => { const h = t.getHandlerFunction(); if (h === "remindEvening" || h === "remindMorning") ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger("remindEvening").timeBased().everyDays(1).atHour(19).inTimezone("Asia/Tokyo").create();
+  ScriptApp.newTrigger("remindMorning").timeBased().everyDays(1).atHour(8).inTimezone("Asia/Tokyo").create();
+}
+function remindEvening() { sendReminders_("evening", 1); }
+function remindMorning() { sendReminders_("morning", 0); }
+function sendReminders_(mode, addDays) {
+  const d = new Date(); d.setDate(d.getDate() + addDays);
+  const target = Utilities.formatDate(d, "Asia/Tokyo", "yyyy-MM-dd");
+  const sp = PropertiesService.getScriptProperties(), key = "reminded_" + mode + "_" + target;
+  if (sp.getProperty(key)) return; // 同じ日に二重送信しない
+  sp.setProperty(key, "1");
+  const names = memberRows_().map(m => m.name), per = {};
+  readAll_("events", 9).forEach(e => {
+    if (String(e[0]) !== target) return;
+    const who = {}; String(e[6] || "").split(/[,、|]/).forEach(n => { n = n.trim(); if (n) who[n] = 1; });
+    const by = String(e[4] || "").trim(); if (by) who[by] = 1;
+    const line = (e[2] ? String(e[2]).replace(/-.*/, "") + " " : "") + String(e[1]) + (e[3] ? "(" + e[3] + ")" : "");
+    Object.keys(who).forEach(n => { if (names.indexOf(n) >= 0) (per[n] = per[n] || []).push(line); });
+  });
+  Object.keys(per).forEach(n => {
+    const lines = per[n], head = mode === "evening" ? "明日の予定" : "今日の予定";
+    notify_("remind", head, lines.length === 1 ? lines[0] : lines.length + "件: " + lines.join(" / "), "", n);
+  });
+  // 古い送信済みの印を掃除する
+  try { const all = sp.getProperties(); Object.keys(all).forEach(k => { if (k.indexOf("reminded_") === 0 && k.split("_")[2] < Utilities.formatDate(new Date(Date.now() - 10 * 86400000), "Asia/Tokyo", "yyyy-MM-dd")) sp.deleteProperty(k); }); } catch (e) {}
+}
