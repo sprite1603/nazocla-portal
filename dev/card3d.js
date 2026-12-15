@@ -2,12 +2,12 @@
 (function(){
 var st=document.createElement("style");
 st.textContent=".c3d-wrap{perspective:900px;display:flex;justify-content:center;padding:6px 0 4px}"
-+".c3d{width:min(100%,300px);aspect-ratio:5/7;position:relative;transform-style:preserve-3d;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}"
++".c3d{width:min(100%,340px);aspect-ratio:1017/639;position:relative;transform-style:preserve-3d;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}"
 +".c3d:active{cursor:grabbing}"
-+".c3d-f{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35)}"
-+".c3d-front{background:linear-gradient(160deg,var(--card),var(--bg));border:2px solid var(--acc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;color:var(--ink)}"
-+".c3d-back{transform:rotateY(180deg);background:linear-gradient(160deg,#16233f,#0b1020);border:2px solid var(--acc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;letter-spacing:.12em;font-weight:800}"
-+".c3d-shine{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:.8}"
++".c3d-f{position:absolute;inset:0;border-radius:11%/17%;background-size:100% 100%;background-repeat:no-repeat;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35)}"
++".c3d-front{background-image:url(card-front.webp)}"
++".c3d-back{transform:rotateY(180deg);background-image:url(card-back.webp)}"
++".c3d-shine{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:.45}"
 +".c3d-front .ic{width:96px!important;height:96px!important}"
 +".c3d-nm{font-size:1.25rem;font-weight:800;word-break:break-all}"
 +".c3d-nt{font-size:.82rem;color:var(--mute);word-break:break-word;max-height:4.2em;overflow:hidden}"
@@ -24,7 +24,7 @@ function build(){
   var av="";try{av=avatarHTML(me,"ic lg");}catch(e){}
   var n=(m.owned||[]).length;
   var card=document.createElement("div");card.id="c3d-card";card.className="card";
-  card.innerHTML='<div class="c3d-wrap"><div class="c3d" id="c3d"><div class="c3d-f c3d-front">'+av+'<div class="c3d-nm">'+esc2(me)+'</div>'+(m.note?'<div class="c3d-nt">'+esc2(m.note)+'</div>':'')+'<div class="c3d-st">🎲 持っているゲーム '+n+'個</div><div class="c3d-shine" id="c3d-sh"></div></div><div class="c3d-f c3d-back"><div style="font-size:3rem">🎲</div><div>NAZOCLA</div><div style="font-size:.7rem;opacity:.7">PORTAL</div></div></div></div><p class="c3d-hint">ドラッグでクルクル回せます</p>';
+  card.innerHTML='<div class="c3d-wrap"><div class="c3d" id="c3d"><div class="c3d-f c3d-front"><div class="c3d-shine" id="c3d-sh"></div></div><div class="c3d-f c3d-back"></div></div></div><p class="c3d-hint">ドラッグでクルクル回せます</p>';
   var anchor=my.querySelector(".tools");
   if(anchor&&anchor.nextSibling)my.insertBefore(card,anchor.nextSibling);else my.appendChild(card);
   var el=card.querySelector("#c3d"),sh=card.querySelector("#c3d-sh");
