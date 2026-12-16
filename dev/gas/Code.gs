@@ -119,6 +119,7 @@ function doPost(e) {
       case "deleteComment": res = deleteComment_(b); break;
       case "setTheme": res = setTheme_(b); break;
       case "changeUser": res = changeUser_(b); break;
+      case "createAccount": res = createAccount_(b); break;
       case "changePass": res = changePass_(b); break;
       case "startPoll": res = startPoll_(b); break;
       case "cancelPoll": res = cancelPoll_(b); break;
@@ -433,6 +434,25 @@ function changeUser_(b) {
     sheet_("members").getRange(acc.row, 8).setNumberFormat("@").setValue(nu);
   } finally { lock.releaseLock(); }
   return { ok: true, name: acc.m };
+}
+// 管理者がアカウントを作る(限定公開用)。members シートに1行足す: A 表示名 / H ログインID / I パスワード(SHA-256)
+function createAccount_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  if (!isAdmin_(acc)) return { ok: false, error: "forbidden" };
+  const name = String(b.name || "").trim(), nu = String(b.newU || "").trim(), ph = String(b.newPassHash || "").toLowerCase();
+  const bad = s => !s || s.length > 40 || /[\s,、|]/.test(s) || s.toLowerCase() === "admin";
+  if (bad(name) || bad(nu) || !isHex64_(ph)) return { ok: false, error: "invalid" };
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const ln = name.toLowerCase(), lu = nu.toLowerCase();
+    const accs = accountRows_(), mems = memberRows_();
+    if (accs.some(a => a.u.toLowerCase() === lu || a.u.toLowerCase() === ln)) return { ok: false, error: "user_exists" };
+    if (mems.some(m => m.name.toLowerCase() === ln || m.name.toLowerCase() === lu)) return { ok: false, error: "name_exists" };
+    const sh = sheet_("members");
+    sh.appendRow([name, "", "", "", "", "", "", "", ""]);
+    sh.getRange(sh.getLastRow(), 8, 1, 2).setNumberFormat("@").setValues([[nu, ph]]);
+  } finally { lock.releaseLock(); }
+  return { ok: true, name: name };
 }
 function changePass_(b) {
   const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
