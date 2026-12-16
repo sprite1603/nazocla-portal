@@ -23,7 +23,7 @@ function makeCard(container,opts){
   opts=opts||{};
   var wrap=document.createElement("div");wrap.className="c3d-wrap";
   var el=document.createElement("div");el.className="c3d";wrap.appendChild(el);container.appendChild(wrap);
-  var w=el.getBoundingClientRect().width||340,T=Math.max(8,Math.round(w*0.045)),N=Math.max(8,Math.round(T/1.2));
+  var w=el.getBoundingClientRect().width||340,T=Math.max(8,Math.round(w*0.03)),N=Math.max(8,Math.round(T/1.2));
   for(var i=0;i<=N;i++){var l=document.createElement("div");l.className="c3d-l";var z=-T/2+T*i/N;l.style.transform="translateZ("+z+"px)";if(i%2)l.style.background="#c2c7cb";el.appendChild(l);}
   var fr=document.createElement("div");fr.className="c3d-f c3d-front";fr.style.transform="translateZ("+(T/2+0.5)+"px)";
   var sh=document.createElement("div");sh.className="c3d-shine";fr.appendChild(sh);
