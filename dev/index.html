@@ -333,6 +333,7 @@ ratingsIdx=new Map(ratings.map(e=>[e.m+"|"+e.g,e]));ratingsNextRow=ratings.lengt
 const hid=new Set();members.forEach(x=>{if(String(x.name).toLowerCase()==="admin")hid.add(x.name);});accounts.forEach(a=>{if(String(a.u).toLowerCase()==="admin"&&a.m)hid.add(a.m);});
 const me0=curMemberName();if(me0)hid.delete(me0);
 themes={};(SD&&SD.themes||[]).forEach(r=>{if(r[0])themes[String(r[0]).trim()]=String(r[1]||"").trim();});
+if(window.devSetPalette)devSetPalette((SD&&SD.colors||[]).map(r=>({name:String(r[0]||"").trim(),hex:String(r[1]||"").trim(),on:String(r[2]||"").trim()})));
 if(window.devApplyTheme)devApplyTheme(me0?(themes[me0]||""):"");
 if(hid.size){members=members.filter(x=>!hid.has(x.name));
 events.forEach(e=>{e.mem=e.mem.filter(n=>!hid.has(n));if(hid.has(e.by))e.by="匿名";});

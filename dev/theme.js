@@ -1,27 +1,28 @@
-// 開発用: 8色のネオン配色を試す(選んだ色は端末に保存)。「元」で今のダーク配色に戻せる。
+// 開発用: テーマ色は管理者が決める(色の一覧はスプレッドシートの colors シート)。利用者は色を変えられない。
 (function(){
-var C=[["Red","#FF0033","#fff"],["Orange","#FF7A00","#2a1200"],["Yellow","#F5FF3B","#262a00"],["Green","#00FF66","#00260f"],["Cyan","#00E5FF","#00262b"],["Blue","#005BFF","#fff"],["Purple","#BF5FFF","#fff"],["Pink","#FF4FDB","#2b0026"]];
-var K="dev_theme",KM="dev_mode",css=document.getElementById("dev-css"),cur=4,dark=false;
+var DEF=[["Red","#FF0033","#ffffff"],["Orange","#FF7A00","#2a1200"],["Yellow","#F5FF3B","#262a00"],["Green","#00FF66","#00260f"],["Cyan","#00E5FF","#00262b"],["Blue","#005BFF","#ffffff"],["Purple","#BF5FFF","#ffffff"],["Pink","#FF4FDB","#2b0026"]];
+var pal=DEF.map(function(c){return{name:c[0],hex:c[1],on:c[2]};});
+var K="dev_theme2",KM="dev_mode",css=document.getElementById("dev-css"),cur={hex:"#00E5FF",on:"#00262b"},dark=false; // cur=null は「元の配色」
+function autoOn(hex){var n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;return(0.299*r+0.587*g+0.114*b)>150?"#161616":"#ffffff";}
 function paint(){
   var r=document.documentElement;
-  if(cur<0){if(css)css.disabled=true;r.removeAttribute("data-dm");}
-  else{if(css)css.disabled=false;r.style.setProperty("--nc",C[cur][1]);r.style.setProperty("--nc-on",C[cur][2]);if(dark)r.setAttribute("data-dm","dark");else r.removeAttribute("data-dm");}
-  [].forEach.call(document.querySelectorAll("#thm button[data-i]"),function(b){b.classList.toggle("on",+b.dataset.i===cur);});
-  var sw=document.getElementById("dmsw");if(sw){sw.checked=dark;sw.disabled=cur<0;}
-  var n=document.getElementById("dmnote");if(n)n.textContent=cur<0?"「元」の配色のあいだは、ライト/ダークの切り替えは使えません(下の色ボタンから色を選ぶと有効になります)":"";
+  if(!cur){if(css)css.disabled=true;r.removeAttribute("data-dm");}
+  else{if(css)css.disabled=false;r.style.setProperty("--nc",cur.hex);r.style.setProperty("--nc-on",cur.on);if(dark)r.setAttribute("data-dm","dark");else r.removeAttribute("data-dm");}
+  var sw=document.getElementById("dmsw");if(sw){sw.checked=dark;sw.disabled=!cur;}
+  var n=document.getElementById("dmnote");if(n)n.textContent=!cur?"「元」の配色のあいだは、ライト/ダークの切り替えは使えません":"";
 }
-window.DEV_THEME_COLORS=C.map(function(c){return{name:c[0],hex:c[1]};});
-window.devApplyTheme=function(name){var i=4;if(name==='orig')i=-1;else if(name){var k=C.findIndex(function(c){return c[0]===name;});if(k>=0)i=k;}if(i!==cur)apply(i);else{try{localStorage.setItem(K,String(i));}catch(e){}}};
-function apply(i){cur=i;try{localStorage.setItem(K,String(i));}catch(e){}paint();}
-function setMode(d){dark=d;try{localStorage.setItem(KM,d?"dark":"light");}catch(e){}if(cur<0)cur=+(localStorage.getItem(K+"_last")||4);paint();}
-var BAR_CSS="#thm{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:36;display:flex;justify-content:center;gap:8px;pointer-events:none}#thm button{pointer-events:auto;box-sizing:border-box;width:26px;height:26px;min-width:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.35);padding:0;margin:0;cursor:pointer;font:inherit;line-height:1}#thm button.on{outline:2px solid #888;outline-offset:1px}#thm button.off{background:#0b1220;color:#fff;font-size:.62rem;font-weight:800;display:flex;align-items:center;justify-content:center}";
+window.DEV_THEME_COLORS=pal;
+window.devSetPalette=function(list){var ok=(list||[]).filter(function(c){return c&&c.name&&/^#[0-9a-fA-F]{6}$/.test(c.hex);}).map(function(c){return{name:c.name,hex:c.hex,on:/^#[0-9a-fA-F]{6}$/.test(c.on||"")?c.on:autoOn(c.hex)};});if(ok.length){pal=ok;window.DEV_THEME_COLORS=pal;}};
+window.devApplyTheme=function(name){
+  var c;
+  if(name==="orig")c=null;
+  else if(/^#[0-9a-fA-F]{6}$/.test(name||""))c={hex:name,on:autoOn(name)};
+  else{var f=pal.find(function(p){return p.name===name;})||pal.find(function(p){return p.name==="Cyan";})||pal[0];c={hex:f.hex,on:f.on};}
+  cur=c;try{localStorage.setItem(K,c?JSON.stringify(c):"orig");}catch(e){}paint();
+};
+function setMode(d){dark=d;try{localStorage.setItem(KM,d?"dark":"light");}catch(e){}paint();}
 function build(){
-  var st=document.createElement("style");st.textContent=BAR_CSS;document.head.appendChild(st);
-  var bar=document.createElement("div");bar.id="thm";
-  var o=document.createElement("button");o.className="off";o.dataset.i="-1";o.textContent="元";o.title="元のダーク配色";o.onclick=function(){try{if(cur>=0)localStorage.setItem(K+"_last",String(cur));}catch(e){}apply(-1);};bar.appendChild(o);
-  C.forEach(function(c,i){var b=document.createElement("button");b.style.background=c[1];b.title=c[0];b.setAttribute("aria-label",c[0]);b.dataset.i=i;b.onclick=function(){apply(i);};bar.appendChild(b);});
-  /* 色は管理者が決める。利用者用の色ボタンの帯は表示しない */
-  try{var v=localStorage.getItem(K);if(v!==null)cur=+v;dark=localStorage.getItem(KM)==="dark";}catch(e){}
+  try{var v=localStorage.getItem(K);if(v==="orig")cur=null;else if(v){var o=JSON.parse(v);if(o&&o.hex)cur=o;}dark=localStorage.getItem(KM)==="dark";}catch(e){}
   paint();
 }
 function addCard(){
