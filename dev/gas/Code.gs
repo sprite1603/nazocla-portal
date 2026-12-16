@@ -135,7 +135,10 @@ function doPost(e) {
   } finally { lock.releaseLock(); }
 }
 
+// 限定公開のため、アカウントの新規登録は止めている(アカウントは管理者が members シートの H・I列に追加する)。再開するときは true にする。
+const SIGNUP_ENABLED = false;
 function signup_(b) {
+  if (!SIGNUP_ENABLED) return { ok: false, error: "signup_disabled" };
   const u = String(b.u || "").trim(), passHash = String(b.passHash || "").toLowerCase();
   if (!u || u.length > 40 || !isHex64_(passHash)) return { ok: false, error: "invalid" };
   if (findAccount_(u)) return { ok: false, error: "user_exists" };

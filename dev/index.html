@@ -889,16 +889,11 @@ loading=false;}
 pull=0;hide();},{passive:true});
 addEventListener("touchcancel",()=>{act=false;pull=0;hide();},{passive:true});})();
 function renderMy(){const sec=$("#my");const cu=curUser();
-if(!cu){sec.innerHTML='<div class="card"><form id="lg"><label>ユーザー名<input name="u" required autocomplete="username"></label><label>パスワード<input name="p" type="password" required autocomplete="current-password"></label><button class="btn" type="submit">ログイン</button></form></div><h2>初めての方</h2><div class="card"><form id="su"><label>ユーザー名<input name="u" required></label><label>パスワード<input name="p" type="password" required></label><button class="btn sub" type="submit">アカウントを作成する</button></form></div>';
+if(!cu){sec.innerHTML='<div class="card"><form id="lg"><label>ユーザー名<input name="u" required autocomplete="username"></label><label>パスワード<input name="p" type="password" required autocomplete="current-password"></label><button class="btn" type="submit">ログイン</button></form></div>';
 $("#lg").onsubmit=async ev=>{ev.preventDefault();if(busy)return;const f=ev.target,u=f.u.value.trim(),p=f.p.value;
 busy=true;status("ログインしています…");lockUI("ログインしています…");
 try{const ph=await sha256Hex(p);const r=await apiPost("login",{u:u,passHash:ph});localStorage.setItem("bg_user",u);localStorage.setItem("bg_ph",ph);localStorage.removeItem("bg_cache");busy=false;unlockUI();status("ログインしました");await loadAll(true);}
 catch(e){busy=false;unlockUI();if(e&&e.code==="invalid_login")status("ユーザー名またはパスワードが違います",true);else fail(e);}};
-$("#su").onsubmit=async ev=>{ev.preventDefault();if(busy)return;const f=ev.target,u=f.u.value.trim(),p=f.p.value;
-if(!u||!p){status("ユーザー名とパスワードを入力してください",true);return;}
-if(accounts.some(x=>x.u===u)){status("そのユーザー名はすでに使われています",true);return;}
-if(members.some(x=>x.name===u)){status("その名前はすでに表示名として使われています。別のユーザー名にしてください",true);return;}
-busy=true;status("作成しています…");lockUI("アカウントを作成しています…");try{const ph=await sha256Hex(p);await apiPost("signup",{u:u,passHash:ph});localStorage.setItem("bg_user",u);localStorage.setItem("bg_ph",ph);await loadSheet();busy=false;unlockUI();status("アカウントを作成しました");render();}catch(e){busy=false;unlockUI();if(e&&e.code==="user_exists"||e&&e.code==="name_exists")status("そのユーザー名はすでに使われています",true);else fail(e);}};
 return;}
 const acc=accounts.find(x=>x.u===cu);
 if(!acc){sec.innerHTML='<p class="empty">アカウント情報が見つかりません。</p><button class="btn sub danger" id="lo">ログアウト</button>';$("#lo").onclick=confirmLogout;return;}
