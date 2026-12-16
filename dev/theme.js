@@ -29,7 +29,7 @@ function addCard(){
   c.innerHTML='<style>#dmcard .sw{position:relative;display:inline-block;width:52px;height:30px;flex:none}#dmcard .sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}#dmcard .sw span{position:absolute;inset:0;border-radius:30px;background:var(--line,#555);transition:background .2s}#dmcard .sw span:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}#dmcard .sw input:checked+span{background:var(--nc,#00e5ff)}#dmcard .sw input:checked+span:after{transform:translateX(22px)}#dmcard .sw input:disabled{cursor:not-allowed}#dmcard .sw input:disabled+span{opacity:.4}</style><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><b style="font-size:.95rem">🌙 ダークモード(DEV)</b><label class="sw"><input type="checkbox" id="dmsw" aria-label="ダークモード"><span></span></label></div><p id="dmnote" style="margin:8px 0 0;font-size:.74rem;color:var(--mute);line-height:1.5"></p>';
   c.querySelector("#dmsw").onchange=function(){setMode(this.checked);};
   my.appendChild(c);paint();
-  c.style.marginBottom="70px"; // 画面下に固定された色ボタンの帯と重ならないようにする
+  c.style.marginBottom="12px"; // 画面下に固定された色ボタンの帯と重ならないようにする
 }
 new MutationObserver(addCard).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
 if(document.body)build();else document.addEventListener("DOMContentLoaded",build);
