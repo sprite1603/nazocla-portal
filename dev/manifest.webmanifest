@@ -1,6 +1,6 @@
 {
-  "name": "ANS_ER portal (DEV)",
-  "short_name": "ANS_ER DEV",
+  "name": "ANS_ER portal",
+  "short_name": "ANS_ER portal",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
