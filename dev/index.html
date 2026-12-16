@@ -823,6 +823,11 @@ const fmt=(x,r,c)=>x.replace(/\{n\}/g,r.n).replace(/\{t\}/g,r.t).replace(/\{c\}/
 const body=G.length?G.map(c=>'<div class="bgrp">'+esc(c.g)+'</div><div class="bgrid">'+(()=>{let nx=false;return c.list.map(r=>{const cur=r.k==="kiri"?(s.kiri.has(r.n)?r.n:0):r.k==="tag"?(s.tg[r.t]||0):KINDS[r.k];const ok=cur>=r.n;let hid=false;if(!ok){if(nx)hid=true;else nx=true;}return tile(ok,r.ic||"🏅",r.nm,fmt(r.cd||DEF[r.k][0],r,cur),fmt(r.dt||DEF[r.k][1],r,cur),hid);}).join("");})()+'</div>').join(""):'<div style="color:var(--mute);font-size:.85rem;padding:10px 0">実績の一覧が未設定です(スプレッドシートの「achievements」シートを確認してください)。</div>';
 box.innerHTML='<div style="display:flex;align-items:baseline;justify-content:space-between"><div style="font-size:.95rem;font-weight:800">🏆 実績バッジ</div><div style="font-size:.8rem;color:var(--mute)">獲得 '+got+' / '+all+'</div></div>'+body;
 box.querySelectorAll(".bdg").forEach(el=>{const open=()=>showBadgePopup(AD[+el.dataset.i]);el.onclick=open;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}};});}
+function confirmLogout(){const ovl=document.createElement("div");ovl.className="ovl";
+ovl.innerHTML='<div class="pop" role="alertdialog" aria-label="ログアウトの確認" style="max-width:340px"><h3 style="margin:0 0 8px">ログアウトしますか?</h3><p style="margin:0 0 14px;color:var(--mute);font-size:.85rem;line-height:1.6">ログアウトすると、次に使うときにログインIDとパスワードの入力が必要です。</p><button type="button" class="btn" id="lgyes" style="width:100%;background:#d92d3a!important;color:#fff!important;border:0!important">ログアウトする</button><button type="button" class="btn sub" id="lgno" style="width:100%;margin-top:8px">キャンセル</button></div>';
+document.body.appendChild(ovl);const close=()=>ovl.remove();
+ovl.onclick=e=>{if(e.target===ovl)close();};ovl.querySelector("#lgno").onclick=close;
+ovl.querySelector("#lgyes").onclick=()=>{close();localStorage.removeItem("bg_user"),localStorage.removeItem("bg_ph"),localStorage.removeItem("bg_cache");render();};}
 function showSideModal(id,fill){const ovl=document.createElement("div");ovl.className="ovl";
 ovl.innerHTML='<div class="pop" role="dialog" style="max-height:88vh;overflow-y:auto"><div id="'+id+'"></div><button class="btn sub pclose" type="button" style="width:100%;margin-top:14px">閉じる</button></div>';
 document.body.appendChild(ovl);const close=()=>ovl.remove();ovl.querySelector(".pclose").onclick=close;ovl.onclick=e=>{if(e.target===ovl)close();};fill();}
@@ -896,7 +901,7 @@ if(members.some(x=>x.name===u)){status("その名前はすでに表示名とし�
 busy=true;status("作成しています…");lockUI("アカウントを作成しています…");try{const ph=await sha256Hex(p);await apiPost("signup",{u:u,passHash:ph});localStorage.setItem("bg_user",u);localStorage.setItem("bg_ph",ph);await loadSheet();busy=false;unlockUI();status("アカウントを作成しました");render();}catch(e){busy=false;unlockUI();if(e&&e.code==="user_exists"||e&&e.code==="name_exists")status("そのユーザー名はすでに使われています",true);else fail(e);}};
 return;}
 const acc=accounts.find(x=>x.u===cu);
-if(!acc){sec.innerHTML='<p class="empty">アカウント情報が見つかりません。</p><button class="btn sub danger" id="lo">ログアウト</button>';$("#lo").onclick=()=>{localStorage.removeItem("bg_user"),localStorage.removeItem("bg_ph"),localStorage.removeItem("bg_cache");render();};return;}
+if(!acc){sec.innerHTML='<p class="empty">アカウント情報が見つかりません。</p><button class="btn sub danger" id="lo">ログアウト</button>';$("#lo").onclick=confirmLogout;return;}
 const myName=acc.m,m=members.find(x=>x.name===myName)||{note:"",fav:"",priv:false,row:null};
 const owned=m.owned||[];
 if(!myEdit){
@@ -904,7 +909,7 @@ sec.innerHTML='<div class="tools"><button class="btn sub danger" id="lo">ログ�
 $("#openAch").onclick=()=>showSideModal("achcard",()=>renderAch(myName,owned));
 $("#openAcct").onclick=()=>showSideModal("acctcard",()=>acctCard($("#acctcard"),acc));
 $("#openNotif").onclick=()=>showSideModal("pushcard",()=>renderPushCard());
-$("#lo").onclick=()=>{localStorage.removeItem("bg_user"),localStorage.removeItem("bg_ph"),localStorage.removeItem("bg_cache");render();};
+$("#lo").onclick=confirmLogout;
 $("#editProfile").onclick=()=>{myEdit=true;renderMy();};
 $("#myshare").onclick=async ev=>{const url=shareProfileURL(myName);
 try{await navigator.clipboard.writeText(url);ev.target.textContent="コピーしました";setTimeout(()=>{ev.target.textContent="リンクをコピー";},1500);}
@@ -912,7 +917,7 @@ catch(e){window.prompt("このURLをコピーしてください",url);}};
 sec.querySelectorAll(".pchip.clk").forEach(el=>el.onclick=()=>showGamePage(el.dataset.game));
 return;}
 sec.innerHTML='<div class="tools"><button class="btn sub danger" id="lo">ログアウト</button></div><div class="card mcard"><div class="icbtn">'+avatarHTML(myName,"ic lg")+(assetsC?'<input type="file" id="icf" accept="image/png,image/jpeg,image/gif,image/webp">':'')+'</div><div><b>'+esc(myName)+'</b><p style="font-size:.78rem">'+(assetsC?"アイコンをタップして変更":"")+'</p></div></div><form id="pf"><label>表示名<input name="dn" value="'+esc(myName)+'" required></label><label>ひとこと<input name="t" value="'+esc(m.note)+'"></label>'+(RATING?'<div class="toggle-row"><span class="tlabel">自分のレートを非公開にする(他のメンバーには「非公開」とだけ表示されます)</span><label class="toggle"><input type="checkbox" name="priv"'+(m.priv?" checked":"")+'><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>':'')+''+(RATING?'<button type="button" class="btn sub" id="editRatePub" style="margin:0 0 4px">レートを公開するゲームを選ぶ</button>':"")+'<div><div style="display:flex;align-items:center;gap:6px">持っているゲーム<button type="button" id="editOwned" aria-label="持っているゲームを編集" title="編集" style="background:none;border:0;padding:4px;color:var(--mute);cursor:pointer;line-height:0;opacity:.8"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></div><div class="pgrid">'+(owned.length?owned.map(g=>'<div class="pchip clk" data-game="'+esc(g)+'"><span class="pchip-ic view">'+gameIconHTML(g)+'</span><span class="pchip-nm">'+esc(g)+'</span></div>').join(''):'<span class="empty">まだ登録されていません</span>')+'</div></div><button class="btn" type="submit">保存する</button><button type="button" class="btn sub" id="cancelEdit" style="margin-top:8px">キャンセル</button></form><p class="sub" style="color:var(--mute);font-size:.78rem">表示名を変えても、すでに記録した過去の対戦履歴の表記は変わりません。非公開にしても、対戦履歴の参加者名や順位はそのまま表示されます。</p>';
-$("#lo").onclick=()=>{localStorage.removeItem("bg_user"),localStorage.removeItem("bg_ph"),localStorage.removeItem("bg_cache");render();};
+$("#lo").onclick=confirmLogout;
 $("#cancelEdit").onclick=()=>{myEdit=false;renderMy();};
 if(assetsC)$("#icf").onchange=async ev=>{const file=ev.target.files[0];if(!file)return;
 if(file.size>8*1024*1024){status("アイコンをアップロードできませんでした。(画像サイズが大きすぎます。8MB以下の画像を選んでください)",true);ev.target.value="";return;}
