@@ -7,7 +7,7 @@ function paint(){
   if(cur<0){if(css)css.disabled=true;r.removeAttribute("data-dm");}
   else{if(css)css.disabled=false;r.style.setProperty("--nc",C[cur][1]);r.style.setProperty("--nc-on",C[cur][2]);if(dark)r.setAttribute("data-dm","dark");else r.removeAttribute("data-dm");}
   [].forEach.call(document.querySelectorAll("#thm button[data-i]"),function(b){b.classList.toggle("on",+b.dataset.i===cur);});
-  [].forEach.call(document.querySelectorAll("#dmcard button[data-m]"),function(b){b.classList.toggle("on",(b.dataset.m==="dark")===dark);});
+  var sw=document.getElementById("dmsw");if(sw){sw.checked=dark;sw.disabled=cur<0;}
   var n=document.getElementById("dmnote");if(n)n.textContent=cur<0?"「元」の配色のあいだは、ライト/ダークの切り替えは使えません(下の色ボタンから色を選ぶと有効になります)":"";
 }
 function apply(i){cur=i;try{localStorage.setItem(K,String(i));}catch(e){}paint();}
@@ -26,8 +26,8 @@ function addCard(){
   var my=document.getElementById("my");
   if(!my||my.hidden||document.getElementById("dmcard"))return;
   var c=document.createElement("div");c.className="card";c.id="dmcard";
-  c.innerHTML='<b style="font-size:.95rem">表示モード(DEV)</b><div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn sub" data-m="light" style="flex:1">☀️ ライト</button><button type="button" class="btn sub" data-m="dark" style="flex:1">🌙 ダーク</button></div><p id="dmnote" style="margin:8px 0 0;font-size:.74rem;color:var(--mute);line-height:1.5"></p>';
-  [].forEach.call(c.querySelectorAll("button"),function(b){b.onclick=function(){setMode(b.dataset.m==="dark");};});
+  c.innerHTML='<style>#dmcard .sw{position:relative;display:inline-block;width:52px;height:30px;flex:none}#dmcard .sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}#dmcard .sw span{position:absolute;inset:0;border-radius:30px;background:var(--line,#555);transition:background .2s}#dmcard .sw span:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}#dmcard .sw input:checked+span{background:var(--nc,#00e5ff)}#dmcard .sw input:checked+span:after{transform:translateX(22px)}#dmcard .sw input:disabled{cursor:not-allowed}#dmcard .sw input:disabled+span{opacity:.4}</style><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><b style="font-size:.95rem">🌙 ダークモード(DEV)</b><label class="sw"><input type="checkbox" id="dmsw" aria-label="ダークモード"><span></span></label></div><p id="dmnote" style="margin:8px 0 0;font-size:.74rem;color:var(--mute);line-height:1.5"></p>';
+  c.querySelector("#dmsw").onchange=function(){setMode(this.checked);};
   my.appendChild(c);paint();
   c.style.marginBottom="70px"; // 画面下に固定された色ボタンの帯と重ならないようにする
 }
