@@ -91,7 +91,7 @@ function build(){
   if(!my||my.hidden||document.getElementById("c3d-card"))return;
   var me=null;try{me=curMemberName();}catch(e){}
   if(!me)return;
-  var card=document.createElement("div");card.id="c3d-card";card.className="card";
+  var card=document.createElement("div");card.id="c3d-card";card.style.cssText="margin:0 0 14px;padding:0;background:none;border:0;box-shadow:none";
   var anchor=my.querySelector(".tools");
   if(anchor&&anchor.nextSibling)my.insertBefore(card,anchor.nextSibling);else my.appendChild(card);
   makeCard(card,{onDouble:openOverlay,spin:0.35});
