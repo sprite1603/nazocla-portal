@@ -10,7 +10,7 @@ st.textContent=".c3d-wrap{perspective:1100px;display:flex;justify-content:center
 +".c3d-back{background-image:url(card-back.webp)}"
 +".c3d-shine{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:.45}"
 +".c3d-hint{text-align:center;font-size:.72rem;color:var(--mute);margin:6px 0 0}"
-+".c3d-btn{display:block;margin:4px auto 0;background:none;border:0;padding:4px 8px;font:inherit;font-size:.72rem;color:var(--mute);text-decoration:underline;cursor:pointer;opacity:.8}"
++".c3d-btn{position:absolute;right:2px;bottom:0;width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--mute);cursor:pointer;opacity:.55}.c3d-btn svg{width:18px;height:18px}"
 +"#c3d-ovl{position:fixed;inset:0;z-index:99999;background:rgba(5,8,16,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none}"
 +"#c3d-ovl .c3d-wrap{width:100%;padding:0}"
 +"#c3d-ovl .c3d{width:min(94vw,640px)}"
@@ -81,7 +81,6 @@ function openOverlay(){
   var o=document.createElement("div");o.id="c3d-ovl";document.body.appendChild(o);
   var x=document.createElement("button");x.id="c3d-x";x.type="button";x.setAttribute("aria-label","閉じる");x.textContent="✕";o.appendChild(x);
   var api=makeCard(o,{zoom:true,gestureHost:o,onDouble:function(){api.setScale(api.getScale()>1.3?1:2);}});
-  var h=document.createElement("p");h.className="c3d-hint";h.textContent="ドラッグで回転 / ピンチ・ダブルタップで拡大縮小";o.appendChild(h);
   var close=function(){o.remove();};x.onclick=close;
   x.addEventListener("pointerdown",function(e){e.stopPropagation();});
 }
@@ -95,8 +94,10 @@ function build(){
   var anchor=my.querySelector(".tools");
   if(anchor&&anchor.nextSibling)my.insertBefore(card,anchor.nextSibling);else my.appendChild(card);
   makeCard(card,{onDouble:openOverlay,spin:0.35});
-  var p=document.createElement("p");p.className="c3d-hint";p.textContent="ドラッグで回転 / ダブルタップで拡大";card.appendChild(p);
-  var b=document.createElement("button");b.type="button";b.className="c3d-btn";b.textContent="拡大して見る";b.onclick=openOverlay;card.appendChild(b);
+  card.style.position="relative";
+  var b=document.createElement("button");b.type="button";b.className="c3d-btn";b.setAttribute("aria-label","拡大して見る");
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 8v5M8 10.5h5"/></svg>';
+  b.onclick=openOverlay;card.appendChild(b);
 }
 new MutationObserver(build).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
 })();
