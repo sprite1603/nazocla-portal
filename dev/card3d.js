@@ -1,55 +1,96 @@
-// DEV: マイページの「メンバーカード」。ドラッグでクルクル回せる(慣性つき・裏面あり・光沢が角度で動く)
+// DEV: マイページの「メンバーカード」。ドラッグで回転(慣性・厚み・裏面つき)、ダブルタップ/ボタンで拡大表示(ピンチで拡大縮小)
 (function(){
 var st=document.createElement("style");
-st.textContent=".c3d-wrap{perspective:900px;display:flex;justify-content:center;padding:6px 0 4px}"
+st.textContent=".c3d-wrap{perspective:1100px;display:flex;justify-content:center;padding:14px 0 10px}"
 +".c3d{width:min(100%,340px);aspect-ratio:1017/639;position:relative;transform-style:preserve-3d;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}"
 +".c3d:active{cursor:grabbing}"
-+".c3d-f{position:absolute;inset:0;border-radius:11%/17%;background-size:100% 100%;background-repeat:no-repeat;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35)}"
++".c3d-l{position:absolute;inset:0;border-radius:11%/17%;background:#cfd3d6}"
++".c3d-f{position:absolute;inset:0;border-radius:11%/17%;background-size:100% 100%;background-repeat:no-repeat;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}"
 +".c3d-front{background-image:url(card-front.webp)}"
-+".c3d-back{transform:rotateY(180deg);background-image:url(card-back.webp)}"
++".c3d-back{background-image:url(card-back.webp)}"
 +".c3d-shine{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:.45}"
-+".c3d-front .ic{width:96px!important;height:96px!important}"
-+".c3d-nm{font-size:1.25rem;font-weight:800;word-break:break-all}"
-+".c3d-nt{font-size:.82rem;color:var(--mute);word-break:break-word;max-height:4.2em;overflow:hidden}"
-+".c3d-st{font-size:.78rem;color:var(--mute);margin-top:4px}"
-+".c3d-hint{text-align:center;font-size:.72rem;color:var(--mute);margin:6px 0 0}";
++".c3d-hint{text-align:center;font-size:.72rem;color:var(--mute);margin:6px 0 0}"
++".c3d-btn{display:block;margin:8px auto 0}"
++"#c3d-ovl{position:fixed;inset:0;z-index:99999;background:rgba(5,8,16,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none}"
++"#c3d-ovl .c3d-wrap{width:100%;padding:0}"
++"#c3d-ovl .c3d{width:min(94vw,640px)}"
++"#c3d-x{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;font-size:1.3rem;cursor:pointer;z-index:2}"
++"#c3d-ovl .c3d-hint{color:#aab;position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0}";
 document.head.appendChild(st);
-function build(){
-  var my=document.getElementById("my");
-  if(!my||my.hidden||document.getElementById("c3d-card"))return;
-  var me=null,m={};
-  try{me=curMemberName();m=(members||[]).find(function(x){return x.name===me;})||{};}catch(e){}
-  if(!me)return;
-  var esc2=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};
-  var av="";try{av=avatarHTML(me,"ic lg");}catch(e){}
-  var n=(m.owned||[]).length;
-  var card=document.createElement("div");card.id="c3d-card";card.className="card";
-  card.innerHTML='<div class="c3d-wrap"><div class="c3d" id="c3d"><div class="c3d-f c3d-front"><div class="c3d-shine" id="c3d-sh"></div></div><div class="c3d-f c3d-back"></div></div></div><p class="c3d-hint">ドラッグでクルクル回せます</p>';
-  var anchor=my.querySelector(".tools");
-  if(anchor&&anchor.nextSibling)my.insertBefore(card,anchor.nextSibling);else my.appendChild(card);
-  var el=card.querySelector("#c3d"),sh=card.querySelector("#c3d-sh");
-  var ry=0,rx=0,vy=0,vx=0,drag=false,lx=0,ly=0,raf=0;
+
+// カードを作って container に入れる。opts.onDouble: ダブルタップ時 / opts.zoom: ピンチ・ホイールで拡大縮小
+function makeCard(container,opts){
+  opts=opts||{};
+  var wrap=document.createElement("div");wrap.className="c3d-wrap";
+  var el=document.createElement("div");el.className="c3d";wrap.appendChild(el);container.appendChild(wrap);
+  var w=el.getBoundingClientRect().width||340,T=Math.max(8,Math.round(w*0.045)),N=Math.max(8,Math.round(T/1.2));
+  for(var i=0;i<=N;i++){var l=document.createElement("div");l.className="c3d-l";var z=-T/2+T*i/N;l.style.transform="translateZ("+z+"px)";if(i%2)l.style.background="#c2c7cb";el.appendChild(l);}
+  var fr=document.createElement("div");fr.className="c3d-f c3d-front";fr.style.transform="translateZ("+(T/2+0.5)+"px)";
+  var sh=document.createElement("div");sh.className="c3d-shine";fr.appendChild(sh);
+  var bk=document.createElement("div");bk.className="c3d-f c3d-back";bk.style.transform="rotateY(180deg) translateZ("+(T/2+0.5)+"px)";
+  el.appendChild(fr);el.appendChild(bk);
+  var ry=-18,rx=8,vy=0,vx=0,sc=1,raf=0,ptr={},pd=0,moved=0,t0=0,lastTap=0,dragging=false;
   function paint(){
-    el.style.transform="rotateX("+rx+"deg) rotateY("+ry+"deg)";
-    var a=((ry%360)+360)%360,k=Math.sin(a*Math.PI/180);
+    el.style.transform="scale("+sc+") rotateX("+rx+"deg) rotateY("+ry+"deg)";
+    var k=Math.sin(ry*Math.PI/180);
     sh.style.background="linear-gradient(115deg,rgba(255,80,80,.55),rgba(255,230,80,.5),rgba(80,255,160,.5),rgba(80,160,255,.55),rgba(200,80,255,.5))";
     sh.style.backgroundSize="300% 300%";sh.style.backgroundPosition=(50+k*50)+"% "+(50+Math.sin(rx*Math.PI/180)*50)+"%";
   }
   function tick(){
-    if(!drag){
-      ry+=vy;rx+=vx;vy*=0.95;vx*=0.95;
-      rx*=0.92; // 縦の傾きは少しずつ元に戻す
-      if(Math.abs(vy)<0.05&&Math.abs(vx)<0.05&&Math.abs(rx)<0.2){vy=vx=0;rx=0;paint();raf=0;return;}
-    }
+    if(!dragging){ry+=vy;rx+=vx;vy*=0.95;vx*=0.95;rx*=0.94;
+      if(Math.abs(vy)<0.05&&Math.abs(vx)<0.05&&Math.abs(rx)<0.3){vy=vx=0;rx=0;paint();raf=0;return;}}
     paint();raf=requestAnimationFrame(tick);
   }
   function kick(){if(!raf)raf=requestAnimationFrame(tick);}
-  el.addEventListener("pointerdown",function(e){drag=true;lx=e.clientX;ly=e.clientY;vy=vx=0;try{el.setPointerCapture(e.pointerId);}catch(_){}kick();});
-  el.addEventListener("pointermove",function(e){if(!drag)return;var dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;
-    ry+=dx*0.8;rx=Math.max(-40,Math.min(40,rx-dy*0.5));vy=dx*0.8;vx=0;});
-  var end=function(){drag=false;kick();};
-  el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
+  function dist(){var k=Object.keys(ptr);if(k.length<2)return 0;var a=ptr[k[0]],b=ptr[k[1]];return Math.hypot(a.x-b.x,a.y-b.y);}
+  var host=opts.gestureHost||el;
+  host.addEventListener("pointerdown",function(e){
+    ptr[e.pointerId]={x:e.clientX,y:e.clientY};
+    try{host.setPointerCapture(e.pointerId);}catch(_){}
+    if(Object.keys(ptr).length===1){dragging=true;vy=vx=0;moved=0;t0=Date.now();}
+    else if(opts.zoom){pd=dist();}
+    kick();
+  });
+  host.addEventListener("pointermove",function(e){
+    var p=ptr[e.pointerId];if(!p)return;var dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+    if(Object.keys(ptr).length>=2){if(opts.zoom){var d=dist();if(pd>0&&d>0){sc=Math.max(0.6,Math.min(3,sc*d/pd));}pd=d;}return;}
+    moved+=Math.abs(dx)+Math.abs(dy);ry+=dx*0.8;rx=Math.max(-45,Math.min(45,rx-dy*0.5));vy=dx*0.8;vx=0;
+  });
+  function end(e){
+    var wasOne=Object.keys(ptr).length===1;delete ptr[e.pointerId];
+    if(Object.keys(ptr).length===0){
+      dragging=false;
+      if(wasOne&&moved<8&&Date.now()-t0<300){var now=Date.now();if(now-lastTap<350){lastTap=0;if(opts.onDouble)opts.onDouble();}else lastTap=now;}
+      kick();
+    }else pd=0;
+  }
+  host.addEventListener("pointerup",end);host.addEventListener("pointercancel",end);
+  if(opts.zoom)host.addEventListener("wheel",function(e){e.preventDefault();sc=Math.max(0.6,Math.min(3,sc*(e.deltaY<0?1.1:0.9)));paint();},{passive:false});
   paint();
+  return {setScale:function(s){sc=s;paint();},getScale:function(){return sc;}};
+}
+
+function openOverlay(){
+  if(document.getElementById("c3d-ovl"))return;
+  var o=document.createElement("div");o.id="c3d-ovl";document.body.appendChild(o);
+  var x=document.createElement("button");x.id="c3d-x";x.type="button";x.setAttribute("aria-label","閉じる");x.textContent="✕";o.appendChild(x);
+  var api=makeCard(o,{zoom:true,gestureHost:o,onDouble:function(){api.setScale(api.getScale()>1.3?1:2);}});
+  var h=document.createElement("p");h.className="c3d-hint";h.textContent="ドラッグで回転 / ピンチ・ダブルタップで拡大縮小";o.appendChild(h);
+  var close=function(){o.remove();};x.onclick=close;
+  x.addEventListener("pointerdown",function(e){e.stopPropagation();});
+}
+
+function build(){
+  var my=document.getElementById("my");
+  if(!my||my.hidden||document.getElementById("c3d-card"))return;
+  var me=null;try{me=curMemberName();}catch(e){}
+  if(!me)return;
+  var card=document.createElement("div");card.id="c3d-card";card.className="card";
+  var anchor=my.querySelector(".tools");
+  if(anchor&&anchor.nextSibling)my.insertBefore(card,anchor.nextSibling);else my.appendChild(card);
+  makeCard(card,{onDouble:openOverlay});
+  var p=document.createElement("p");p.className="c3d-hint";p.textContent="ドラッグで回転 / ダブルタップで拡大";card.appendChild(p);
+  var b=document.createElement("button");b.type="button";b.className="btn sub c3d-btn";b.textContent="🔍 拡大して見る";b.onclick=openOverlay;card.appendChild(b);
 }
 new MutationObserver(build).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
 })();
