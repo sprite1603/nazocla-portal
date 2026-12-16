@@ -118,6 +118,8 @@ function doPost(e) {
       case "addComment": res = addComment_(b); break;
       case "deleteComment": res = deleteComment_(b); break;
       case "setTheme": res = setTheme_(b); break;
+      case "changeUser": res = changeUser_(b); break;
+      case "changePass": res = changePass_(b); break;
       case "startPoll": res = startPoll_(b); break;
       case "cancelPoll": res = cancelPoll_(b); break;
       case "votePost": res = votePost_(b); break;
@@ -413,6 +415,27 @@ function addComment_(b) {
       notify_("comment", "投稿に返信がありました", acc.m + "さん: " + (text.length > 60 ? text.slice(0, 60) + "…" : text) + "(" + brief + ")", "", owner);
     }
   } catch (e) {}
+  return { ok: true };
+}
+// ---- ログインID・パスワードの変更(本人のみ。現在のパスワードの確認が必要) ----
+function changeUser_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const nu = String(b.newU || "").trim();
+  if (!nu || nu.length > 40 || /[\s,|]/.test(nu) || nu.toLowerCase() === "admin" || acc.u.toLowerCase() === "admin") return { ok: false, error: "invalid" };
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const low = nu.toLowerCase();
+    if (accountRows_().some(a => a.row !== acc.row && a.u.toLowerCase() === low)) return { ok: false, error: "user_exists" };
+    if (memberRows_().some(m => m.name.toLowerCase() === low && m.name !== acc.m)) return { ok: false, error: "name_exists" };
+    sheet_("members").getRange(acc.row, 8).setNumberFormat("@").setValue(nu);
+  } finally { lock.releaseLock(); }
+  return { ok: true, name: acc.m };
+}
+function changePass_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const np = String(b.newPassHash || "").toLowerCase();
+  if (!isHex64_(np)) return { ok: false, error: "invalid" };
+  sheet_("members").getRange(acc.row, 9).setNumberFormat("@").setValue(np);
   return { ok: true };
 }
 // アカウントごとのテーマ色(管理者だけが設定できる)。themes シート: A メンバー名 / B 色名(Red…Pink か orig)

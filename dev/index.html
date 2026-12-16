@@ -637,6 +637,28 @@ loadPostImages(ovl);
 ovl.querySelectorAll(".cf").forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(!needLogin())return;const t=f.c.value.trim();if(!t)return;await act(()=>apiPost("addComment",Object.assign({id:f.dataset.pid,text:t},authObj())),"返信しました");draw();});
 ovl.querySelectorAll(".cdel").forEach(b=>b.onclick=async()=>{await act(()=>apiPost("deleteComment",Object.assign({cid:b.dataset.cid},authObj())),"削除しました");draw();});};
 draw();}
+
+// マイページの「アカウント設定」(ログインID・パスワードの変更。現在のパスワードの確認つき)
+function acctCard(sec,acc){
+const inp='style="width:100%;box-sizing:border-box;margin-top:6px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px"';
+const c=document.createElement("div");c.className="card";c.id="acctcard";
+c.innerHTML='<b style="font-size:.95rem">アカウント設定</b>'
++'<details style="margin-top:8px"><summary style="cursor:pointer">ログインIDを変更</summary><form id="fuser" autocomplete="off"><p style="margin:6px 0 0;font-size:.74rem;color:var(--mute)">いまのID: <b>'+esc(acc.u)+'</b>(画面に出る名前は変わりません)</p><input name="n" placeholder="新しいログインID" maxlength="40" required '+inp+'><input name="p" type="password" placeholder="現在のパスワード" required autocomplete="current-password" '+inp+'><button class="btn" type="submit" style="margin-top:8px;width:100%">変更する</button><p style="margin:6px 0 0;font-size:.72rem;color:var(--mute)">ほかの端末では、新しいIDで入り直す必要があります。</p></form></details>'
++'<details style="margin-top:8px"><summary style="cursor:pointer">パスワードを変更</summary><form id="fpass" autocomplete="off"><input name="o" type="password" placeholder="現在のパスワード" required autocomplete="current-password" '+inp+'><input name="n" type="password" placeholder="新しいパスワード(4文字以上)" required autocomplete="new-password" '+inp+'><input name="n2" type="password" placeholder="新しいパスワード(確認)" required autocomplete="new-password" '+inp+'><button class="btn" type="submit" style="margin-top:8px;width:100%">変更する</button><p style="margin:6px 0 0;font-size:.72rem;color:var(--mute)">ほかの端末では、新しいパスワードで入り直す必要があります。</p></form></details>';
+sec.appendChild(c);
+const errMsg=e=>e&&e.code==="auth"?"現在のパスワードが違います":e&&(e.code==="user_exists"||e.code==="name_exists")?"そのログインIDはすでに使われています":e&&e.code==="invalid"?"使えない入力です(空白・カンマ・admin などは使えません)":null;
+c.querySelector("#fuser").onsubmit=async ev=>{ev.preventDefault();if(busy)return;const f=ev.target,nu=f.n.value.trim();
+if(!nu){status("新しいログインIDを入力してください",true);return;}if(nu===acc.u){status("いまのIDと同じです",true);return;}
+if(/[\s,|]/.test(nu)||nu.toLowerCase()==="admin"){status("使えないIDです(空白・カンマ・admin は使えません)",true);return;}
+busy=true;lockUI("変更しています…");try{const ph=await sha256Hex(f.p.value);await apiPost("changeUser",{u:acc.u,passHash:ph,newU:nu});
+localStorage.setItem("bg_user",nu);localStorage.setItem("bg_ph",ph);localStorage.removeItem("bg_cache");await loadSheet();busy=false;unlockUI();status("ログインIDを変更しました");render();}
+catch(e){busy=false;unlockUI();const m=errMsg(e);if(m)status(m,true);else fail(e);}};
+c.querySelector("#fpass").onsubmit=async ev=>{ev.preventDefault();if(busy)return;const f=ev.target,n=f.n.value;
+if(n.length<4){status("新しいパスワードは4文字以上にしてください",true);return;}if(n!==f.n2.value){status("新しいパスワード(確認)が一致しません",true);return;}
+busy=true;lockUI("変更しています…");try{const oh=await sha256Hex(f.o.value),nh=await sha256Hex(n);await apiPost("changePass",{u:acc.u,passHash:oh,newPassHash:nh});
+localStorage.setItem("bg_ph",nh);busy=false;unlockUI();status("パスワードを変更しました");f.reset();}
+catch(e){busy=false;unlockUI();const m=errMsg(e);if(m)status(m,true);else fail(e);}};
+}
 function renderBoard(box){const me=curMemberName(),mine=mineIds();let bc=[];
 box.innerHTML='<button type="button" class="postfab" id="bfopen" aria-label="掲示板に投稿する"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><form id="bpf"'+(boardFormOpen?'':' hidden')+'><label>投稿内容<textarea name="t" rows="3" maxlength="300" placeholder="例: ボドゲがやりたいんだよォーーッ" required style="font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical"></textarea></label><div style="font-size:.85rem;color:var(--mute)">日時候補(任意・未定ならそのまま)<div class="cand"><input type="date" id="bcd"><div class="r2"><input type="time" id="bct" aria-label="開始時刻"><span>〜</span><input type="time" id="bce" aria-label="終了時刻(任意)"><button type="button" class="btn sub" id="bca" style="padding:6px 10px">追加</button></div></div><div id="bcl" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div></div>'+tagChipsHTML("bt","","予定のタグ(任意・日程候補を入れたとき、決まった予定に付きます)")+'<div style="font-size:.85rem;color:var(--mute)">画像(任意)<div style="display:flex;gap:8px;align-items:center;margin-top:4px"><label class="btn sub" style="padding:6px 12px;margin:0;cursor:pointer;font-size:.82rem">📷 画像を選ぶ<input type="file" id="bimg" accept="image/*" hidden></label><span id="bimgn" style="font-size:.75rem"></span></div><img id="bimgp" alt="" hidden style="max-width:100%;max-height:160px;border-radius:8px;margin-top:6px"></div><div class="toggle-row"><span class="tlabel">匿名で投稿する(名前は表示されません)</span><label class="toggle"><input type="checkbox" name="anon"><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div><button class="btn" type="submit">投稿する</button><p style="margin:0;color:var(--mute);font-size:.75rem">日時候補を入れると、そのまま日程調整が始まります。未定の場合は、あとから投稿者が「日程調整を始める」を押せます。</p><button type="button" class="btn sub" id="bfclose">閉じる</button></form><h2>やりたいこと掲示板</h2>'
 +(board.length?board.map(p=>{const isAnon=p.by.indexOf("匿名:")===0,own=me&&(p.by===me||isAdmin()||mine.includes(p.id));
@@ -883,6 +905,7 @@ sec.innerHTML='<div class="tools"><button class="btn sub danger" id="lo">ログ�
 $("#openAch").onclick=()=>showSideModal("achcard",()=>renderAch(myName,owned));
 $("#openNotif").onclick=()=>showSideModal("pushcard",()=>renderPushCard());
 $("#lo").onclick=()=>{localStorage.removeItem("bg_user"),localStorage.removeItem("bg_ph"),localStorage.removeItem("bg_cache");render();};
+acctCard(sec,acc);
 $("#editProfile").onclick=()=>{myEdit=true;renderMy();};
 $("#myshare").onclick=async ev=>{const url=shareProfileURL(myName);
 try{await navigator.clipboard.writeText(url);ev.target.textContent="コピーしました";setTimeout(()=>{ev.target.textContent="リンクをコピー";},1500);}
