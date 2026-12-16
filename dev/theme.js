@@ -10,6 +10,8 @@ function paint(){
   var sw=document.getElementById("dmsw");if(sw){sw.checked=dark;sw.disabled=cur<0;}
   var n=document.getElementById("dmnote");if(n)n.textContent=cur<0?"「元」の配色のあいだは、ライト/ダークの切り替えは使えません(下の色ボタンから色を選ぶと有効になります)":"";
 }
+window.DEV_THEME_COLORS=C.map(function(c){return{name:c[0],hex:c[1]};});
+window.devApplyTheme=function(name){var i=4;if(name==='orig')i=-1;else if(name){var k=C.findIndex(function(c){return c[0]===name;});if(k>=0)i=k;}if(i!==cur)apply(i);else{try{localStorage.setItem(K,String(i));}catch(e){}}};
 function apply(i){cur=i;try{localStorage.setItem(K,String(i));}catch(e){}paint();}
 function setMode(d){dark=d;try{localStorage.setItem(KM,d?"dark":"light");}catch(e){}if(cur<0)cur=+(localStorage.getItem(K+"_last")||4);paint();}
 var BAR_CSS="#thm{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:36;display:flex;justify-content:center;gap:8px;pointer-events:none}#thm button{pointer-events:auto;box-sizing:border-box;width:26px;height:26px;min-width:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.35);padding:0;margin:0;cursor:pointer;font:inherit;line-height:1}#thm button.on{outline:2px solid #888;outline-offset:1px}#thm button.off{background:#0b1220;color:#fff;font-size:.62rem;font-weight:800;display:flex;align-items:center;justify-content:center}";
@@ -18,7 +20,7 @@ function build(){
   var bar=document.createElement("div");bar.id="thm";
   var o=document.createElement("button");o.className="off";o.dataset.i="-1";o.textContent="元";o.title="元のダーク配色";o.onclick=function(){try{if(cur>=0)localStorage.setItem(K+"_last",String(cur));}catch(e){}apply(-1);};bar.appendChild(o);
   C.forEach(function(c,i){var b=document.createElement("button");b.style.background=c[1];b.title=c[0];b.setAttribute("aria-label",c[0]);b.dataset.i=i;b.onclick=function(){apply(i);};bar.appendChild(b);});
-  document.body.appendChild(bar);
+  /* 色は管理者が決める。利用者用の色ボタンの帯は表示しない */
   try{var v=localStorage.getItem(K);if(v!==null)cur=+v;dark=localStorage.getItem(KM)==="dark";}catch(e){}
   paint();
 }

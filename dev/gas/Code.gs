@@ -5,7 +5,7 @@
  */
 const TZ = Session.getScriptTimeZone();
 const TEXT_SHEETS = { board: 12, votes: 4, comments: 5, images: 2 };
-const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions", "tag", "image"], comments: ["id", "postId", "by", "text", "at"], images: ["id", "data"], votes: ["pollId", "member", "answers", "at"], achievements: ["グループ", "条件の種類", "対象タグ", "必要数", "アイコン", "タイトル", "条件の説明", "詳細説明"] };
+const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions", "tag", "image"], comments: ["id", "postId", "by", "text", "at"], themes: ["member", "color"], images: ["id", "data"], votes: ["pollId", "member", "answers", "at"], achievements: ["グループ", "条件の種類", "対象タグ", "必要数", "アイコン", "タイトル", "条件の説明", "詳細説明"] };
 const COLS = { members: 7, matches: 3, games: 4, ratings: 5, events: 9 };
 // members シート: A名前 B ひとこと C好きなゲーム D レート非公開設定 E持っているゲーム F管理者フラグ G非公開ゲーム H ユーザー名 I パスワード(SHA-256) ← ログイン情報もこのシートで一括管理(accounts シートは使わない)
 const EVH = ["date", "title", "time", "place", "by", "game", "members", "tag", "end"];
@@ -78,7 +78,7 @@ function core_(fresh) {
   if (hit) { try { return JSON.parse(hit); } catch (e) {} }
   const core = {
     members: readAll_("members", 7), matches: readAll_("matches", 3), games: readAll_("games", 4),
-    ratings: readAll_("ratings", 5), accounts: accountRows_().map(a => [a.u, "", a.m]), // パスワードは返さない
+    ratings: readAll_("ratings", 5), themes: readAll_("themes", 2), accounts: accountRows_().map(a => [a.u, "", a.m]), // パスワードは返さない
     events: readAll_("events", 9), board: readAll_("board", 12), comments: readAll_("comments", 5), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
   };
   try { const s = JSON.stringify(core); if (s.length < 90000) cache.put("core", s, 600); } catch (e) {}
@@ -117,6 +117,7 @@ function doPost(e) {
       case "reactPost": res = reactPost_(b); break;
       case "addComment": res = addComment_(b); break;
       case "deleteComment": res = deleteComment_(b); break;
+      case "setTheme": res = setTheme_(b); break;
       case "startPoll": res = startPoll_(b); break;
       case "cancelPoll": res = cancelPoll_(b); break;
       case "votePost": res = votePost_(b); break;
@@ -412,6 +413,18 @@ function addComment_(b) {
       notify_("comment", "投稿に返信がありました", acc.m + "さん: " + (text.length > 60 ? text.slice(0, 60) + "…" : text) + "(" + brief + ")", "", owner);
     }
   } catch (e) {}
+  return { ok: true };
+}
+// アカウントごとのテーマ色(管理者だけが設定できる)。themes シート: A メンバー名 / B 色名(Red…Pink か orig)
+const THEME_NAMES = ["Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink", "orig", ""];
+function setTheme_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  if (!isAdmin_(acc)) return { ok: false, error: "forbidden" };
+  const name = String(b.member || "").trim(), color = String(b.color || "");
+  if (THEME_NAMES.indexOf(color) < 0 || !memberRows_().some(m => m.name === name)) return { ok: false, error: "invalid" };
+  const sh = sheet_("themes", HDR.themes), rows = readAll_("themes", 2);
+  const i = rows.findIndex(r => String(r[0]).trim() === name);
+  if (i >= 0) sh.getRange(i + 2, 2).setValue(color); else sh.appendRow([name, color]);
   return { ok: true };
 }
 function deleteComment_(b) {
