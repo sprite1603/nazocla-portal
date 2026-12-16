@@ -10,7 +10,7 @@ st.textContent=".c3d-wrap{perspective:1100px;display:flex;justify-content:center
 +".c3d-back{background-image:url(card-back.webp)}"
 +".c3d-shine{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:.45}"
 +".c3d-hint{text-align:center;font-size:.72rem;color:var(--mute);margin:6px 0 0}"
-+".c3d-btn{display:block;margin:8px auto 0}"
++".c3d-btn{display:block;margin:4px auto 0;background:none;border:0;padding:4px 8px;font:inherit;font-size:.72rem;color:var(--mute);text-decoration:underline;cursor:pointer;opacity:.8}"
 +"#c3d-ovl{position:fixed;inset:0;z-index:99999;background:rgba(5,8,16,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none}"
 +"#c3d-ovl .c3d-wrap{width:100%;padding:0}"
 +"#c3d-ovl .c3d{width:min(94vw,640px)}"
@@ -29,7 +29,7 @@ function makeCard(container,opts){
   var sh=document.createElement("div");sh.className="c3d-shine";fr.appendChild(sh);
   var bk=document.createElement("div");bk.className="c3d-f c3d-back";bk.style.transform="rotateY(180deg) translateZ("+(T/2+0.5)+"px)";
   el.appendChild(fr);el.appendChild(bk);
-  var ry=-18,rx=8,vy=0,vx=0,sc=1,raf=0,ptr={},pd=0,moved=0,t0=0,lastTap=0,dragging=false;
+  var spin=opts.spin||0,vis=true,ry=-18,rx=8,vy=0,vx=0,sc=1,raf=0,ptr={},pd=0,moved=0,t0=0,lastTap=0,dragging=false;
   function paint(){
     el.style.transform="scale("+sc+") rotateX("+rx+"deg) rotateY("+ry+"deg)";
     var k=Math.sin(ry*Math.PI/180);
@@ -37,8 +37,13 @@ function makeCard(container,opts){
     sh.style.backgroundSize="300% 300%";sh.style.backgroundPosition=(50+k*50)+"% "+(50+Math.sin(rx*Math.PI/180)*50)+"%";
   }
   function tick(){
-    if(!dragging){ry+=vy;rx+=vx;vy*=0.95;vx*=0.95;rx*=0.94;
-      if(Math.abs(vy)<0.05&&Math.abs(vx)<0.05&&Math.abs(rx)<0.3){vy=vx=0;rx=0;paint();raf=0;return;}}
+    if(!el.isConnected){raf=0;return;}
+    if(!dragging){
+      if(spin){vy+=(spin-vy)*0.03;rx+=(6-rx)*0.05;ry+=vy;}
+      else{ry+=vy;rx+=vx;vy*=0.95;vx*=0.95;rx*=0.94;
+        if(Math.abs(vy)<0.05&&Math.abs(vx)<0.05&&Math.abs(rx)<0.3){vy=vx=0;rx=0;paint();raf=0;return;}}
+    }
+    if(spin&&!vis){raf=0;return;}
     paint();raf=requestAnimationFrame(tick);
   }
   function kick(){if(!raf)raf=requestAnimationFrame(tick);}
@@ -66,7 +71,8 @@ function makeCard(container,opts){
   }
   host.addEventListener("pointerup",end);host.addEventListener("pointercancel",end);
   if(opts.zoom)host.addEventListener("wheel",function(e){e.preventDefault();sc=Math.max(0.6,Math.min(3,sc*(e.deltaY<0?1.1:0.9)));paint();},{passive:false});
-  paint();
+  if(spin&&window.IntersectionObserver){new IntersectionObserver(function(en){vis=en[0].isIntersecting;if(vis)kick();}).observe(el);}
+  paint();if(spin)kick();
   return {setScale:function(s){sc=s;paint();},getScale:function(){return sc;}};
 }
 
@@ -88,9 +94,9 @@ function build(){
   var card=document.createElement("div");card.id="c3d-card";card.className="card";
   var anchor=my.querySelector(".tools");
   if(anchor&&anchor.nextSibling)my.insertBefore(card,anchor.nextSibling);else my.appendChild(card);
-  makeCard(card,{onDouble:openOverlay});
+  makeCard(card,{onDouble:openOverlay,spin:0.35});
   var p=document.createElement("p");p.className="c3d-hint";p.textContent="ドラッグで回転 / ダブルタップで拡大";card.appendChild(p);
-  var b=document.createElement("button");b.type="button";b.className="btn sub c3d-btn";b.textContent="🔍 拡大して見る";b.onclick=openOverlay;card.appendChild(b);
+  var b=document.createElement("button");b.type="button";b.className="c3d-btn";b.textContent="拡大して見る";b.onclick=openOverlay;card.appendChild(b);
 }
 new MutationObserver(build).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
 })();
