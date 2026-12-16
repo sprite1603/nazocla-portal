@@ -219,6 +219,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 #my:not([hidden]){display:flex;flex-direction:column}
 #my>.tools{order:100;margin:18px 0 70px}
 #my>#c3d-card{order:-1}
+.ownchip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 4px;border:1px solid var(--line);border-radius:999px;font-size:.82rem}.ownchip .ic{width:22px!important;height:22px!important;min-width:22px;border-radius:50%;object-fit:cover;font-size:.85rem}
 </style></head><body>
 <header class="topbar" id="topbar" style="cursor:pointer" role="button" aria-label="ページの先頭に戻る"><div class="topbar-inner"><span class="logo">🎲</span><span class="brand">ANS_ER portal</span></div></header>
 <main>
@@ -430,7 +431,7 @@ const hide=hid(mObj,gk)&&name!==me;return'<div class="prow2"><span class="nm">'+
 const hist=matches.filter(mm=>mm.res.some(x=>x.n===name)).slice().reverse().slice(0,20)
 .map(mm=>{const mine=mm.res.find(x=>x.n===name);return'<div class="card" style="margin-bottom:6px"><b>'+esc(mm.game)+'</b><p style="margin:2px 0;color:var(--mute);font-size:.85rem">'+esc(mm.date)+' ・ '+mine.k+'位</p></div>';}).join("")||'<p class="empty">対戦履歴はまだありません。</p>';
 const ovl=document.createElement("div");ovl.className="ovl";
-ovl.innerHTML='<div class="pop" role="dialog" aria-label="プロフィール" style="max-width:420px"><div class="mcard" style="margin-bottom:10px">'+avatarHTML(name,"ic lg")+'<div><b style="font-size:1.1rem">'+esc(name)+'</b>'+(mObj.note?'<p style="margin:2px 0;color:var(--mute);font-size:.85rem">'+esc(mObj.note)+'</p>':'')+'</div></div>'+(RATING?'<h3 style="font-size:.9rem;margin:10px 0 4px">ゲームごとのレート</h3>'+gRows+'<h3 style="font-size:.9rem;margin:14px 0 4px">最近の対戦履歴</h3><div class="pophist">'+hist+'</div>':"")+'<button class="btn sub" id="pshare" style="margin-top:14px;width:100%">プロフィールのリンクをコピー</button><button class="btn pclose" style="margin-top:8px">閉じる</button></div>';
+ovl.innerHTML='<div class="pop" role="dialog" aria-label="プロフィール" style="max-width:420px"><div class="mcard" style="margin-bottom:10px">'+avatarHTML(name,"ic lg")+'<div><b style="font-size:1.1rem">'+esc(name)+'</b>'+(mObj.note?'<p style="margin:2px 0;color:var(--mute);font-size:.85rem">'+esc(mObj.note)+'</p>':'')+'</div></div>'+'<h3 style="font-size:.9rem;margin:10px 0 4px">持っているゲーム</h3>'+((mObj.owned&&mObj.owned.length)?'<div style="display:flex;flex-wrap:wrap;gap:6px">'+mObj.owned.map(g=>'<span class="ownchip">'+gameIconHTML(g,"ic")+esc(g)+'</span>').join("")+'</div>':'<p class="empty" style="margin:2px 0">登録はまだありません。</p>')+(RATING?'<h3 style="font-size:.9rem;margin:14px 0 4px">ゲームごとのレート</h3>'+gRows+'<h3 style="font-size:.9rem;margin:14px 0 4px">最近の対戦履歴</h3><div class="pophist">'+hist+'</div>':"")+'<button class="btn sub" id="pshare" style="margin-top:14px;width:100%">プロフィールのリンクをコピー</button><button class="btn pclose" style="margin-top:8px">閉じる</button></div>';
 document.body.appendChild(ovl);
 const close=()=>ovl.remove();
 ovl.querySelector(".pclose").onclick=close;

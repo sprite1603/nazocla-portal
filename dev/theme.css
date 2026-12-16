@@ -11,7 +11,7 @@
 }
 body::before{background:radial-gradient(520px circle at 85% 8%,color-mix(in srgb,var(--nc) 30%,transparent),transparent 60%),radial-gradient(480px circle at 10% 92%,color-mix(in srgb,var(--nc) 18%,transparent),transparent 60%)!important;animation:none!important}
 .topbar{background:#d9d9d9!important;border-bottom:2px solid var(--nc)!important}
-.brand{font-family:"Liberation Sans Narrow","Arial Narrow","Oswald",sans-serif!important;font-weight:700!important;font-size:1.35rem!important;letter-spacing:.08em;color:var(--nc-d)!important;text-transform:uppercase}
+.brand{font-family:"Liberation Sans Narrow","Arial Narrow","Oswald",sans-serif!important;font-weight:700!important;font-size:1.35rem!important;letter-spacing:.08em;color:var(--nc-d)!important;text-transform:none}
 .logo{background:var(--nc)!important;box-shadow:none!important;color:var(--nc-on)}
 h2{font-family:"Liberation Sans Narrow","Arial Narrow","Oswald",sans-serif!important;font-weight:700!important;letter-spacing:.08em;color:var(--ink)}
 h2::after{content:"";flex:1;height:1px;background:var(--nc);margin-left:6px}
