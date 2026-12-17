@@ -100,7 +100,7 @@ function cput_(key, val, ttl) {
 function readC_(name, width, fresh) {
   const key = "s_" + name + "_" + width;
   if (!fresh) { const h = cget_(key); if (h) return h; }
-  const v = readAll_(name, width); cput_(key, v, 600); return v;
+  const v = readAll_(name, width); cput_(key, v, 120); return v;
 }
 // 全データをまとめて返す(キャッシュ付き)。fresh: スプレッドシートを直接編集したあとなど、キャッシュを使わず読み直す
 function core_(fresh) {
@@ -110,7 +110,7 @@ function core_(fresh) {
     ratings: readAll_("ratings", 5), themes: readAll_("themes", 2), colors: colorRows_(), accounts: accountRows_().map(a => [a.u, "", a.m]), // パスワードは返さない
     events: readAll_("events", 9), board: readAll_("board", 12), comments: readAll_("comments", 5), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
   };
-  cput_("core", core, 600);
+  cput_("core", core, 120);
   return core;
 }
 function snapshot_(fresh) { const c = core_(fresh); c.icons = readC_("icons", 3, fresh); c.achievements = readC_("achievements", 8, fresh); c.ok = true; return c; }
