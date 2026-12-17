@@ -72,19 +72,70 @@ function memberRows_() {
 }
 function isAdmin_(acc) { const m = memberRows_().find(x => x.name === acc.m); return !!(m && m.admin); }
 
-// 全データをまとめて返す。アイコン以外はスクリプトキャッシュに入れて読み込みを速くする(書き込みのたびに破棄)。
+// ---- 読み込み高速化: 版つきの分割キャッシュ(1キー100KB制限を越える大きなデータも入れられる)。書き込みのたびに bust_() で全て無効にする。
+function cver_() { const c = CacheService.getScriptCache(); let v = c.get("ver"); if (!v) { v = String(Date.now()); c.put("ver", v, 21600); } return v; }
+function bust_() { CacheService.getScriptCache().put("ver", String(Date.now()) + Math.floor(Math.random() * 1000), 21600); }
+function cget_(key) {
+  try {
+    const c = CacheService.getScriptCache(), k = cver_() + "_" + key, head = c.get(k);
+    if (head == null) return null;
+    const n = parseInt(head, 10), keys = [];
+    for (let i = 0; i < n; i++) keys.push(k + "_" + i);
+    const all = n ? c.getAll(keys) : {};
+    let str = "";
+    for (let i = 0; i < n; i++) { const part = all[k + "_" + i]; if (part == null) return null; str += part; }
+    return JSON.parse(str);
+  } catch (e) { return null; }
+}
+function cput_(key, val, ttl) {
+  try {
+    const c = CacheService.getScriptCache(), k = cver_() + "_" + key, str = JSON.stringify(val), size = 30000, o = {};
+    const n = Math.ceil(str.length / size);
+    for (let i = 0; i < n; i++) o[k + "_" + i] = str.substr(i * size, size);
+    o[k] = String(n);
+    c.putAll(o, ttl || 600);
+  } catch (e) {}
+}
+// シートの内容をキャッシュ経由で読む(読み取り専用の経路で使う)
+function readC_(name, width, fresh) {
+  const key = "s_" + name + "_" + width;
+  if (!fresh) { const h = cget_(key); if (h) return h; }
+  const v = readAll_(name, width); cput_(key, v, 600); return v;
+}
+// 全データをまとめて返す(キャッシュ付き)。fresh: スプレッドシートを直接編集したあとなど、キャッシュを使わず読み直す
 function core_(fresh) {
-  const cache = CacheService.getScriptCache(), hit = fresh ? null : cache.get("core"); // fresh: スプレッドシートを直接編集したあとなど、キャッシュを使わず読み直す
-  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  if (!fresh) { const h = cget_("core"); if (h) return h; }
   const core = {
     members: readAll_("members", 7), matches: readAll_("matches", 3), games: readAll_("games", 4),
     ratings: readAll_("ratings", 5), themes: readAll_("themes", 2), colors: colorRows_(), accounts: accountRows_().map(a => [a.u, "", a.m]), // パスワードは返さない
     events: readAll_("events", 9), board: readAll_("board", 12), comments: readAll_("comments", 5), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
   };
-  try { const s = JSON.stringify(core); if (s.length < 90000) cache.put("core", s, 600); } catch (e) {}
+  cput_("core", core, 600);
   return core;
 }
-function snapshot_(fresh) { const c = core_(fresh); c.icons = readAll_("icons", 3); c.achievements = readAll_("achievements", 8); c.ok = true; return c; } // 実績一覧はキャッシュせず、シートの編集がすぐ反映されるようにする
+function snapshot_(fresh) { const c = core_(fresh); c.icons = readC_("icons", 3, fresh); c.achievements = readC_("achievements", 8, fresh); c.ok = true; return c; }
+// 読み取り専用のログイン確認: キャッシュしたアカウント一覧で照合し、合わなければ最新のシートで確認し直す
+function verifyRead_(u, passHash, fresh) {
+  u = String(u || "").trim(); passHash = String(passHash || "").toLowerCase();
+  if (u && isHex64_(passHash) && !fresh) {
+    const rows = readC_("members", 9, false);
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][7] == null ? "" : rows[i][7]).trim() === u) {
+        const ps = String(rows[i][8] == null ? "" : rows[i][8]);
+        if (isHex64_(ps) && ps.toLowerCase() === passHash) return { row: i + 2, u: u, pass: ps, m: String(rows[i][0] || "").trim() };
+        break;
+      }
+    }
+  }
+  return verify_(u, passHash);
+}
+function privRead_(snap, acc) {
+  snap.mine = mineOf_(snap, acc);
+  const pm = {}; readC_("notifyprefs", 2, false).forEach(r => { pm[String(r[0])] = String(r[1]) === "-" ? [] : String(r[1]).split(",").filter(Boolean); });
+  snap.notif = pm[acc.m] || NOTIF_KINDS.slice();
+  const me = (snap.members || []).find(r => String(r[0] || "").trim() === acc.m);
+  if (me && String(me[5] || "").trim().toUpperCase() === "TRUE") snap.anonBy = anonWho_(snap);
+}
 function doGet(e) {
   const action = e && e.parameter && e.parameter.action;
   if (action === "img") return json_(imageOf_(e.parameter.id));
@@ -95,14 +146,17 @@ function doGet(e) {
 function doPost(e) {
   let b = {};
   try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: "bad_json" }); }
+  // 読み取り(data・login)はロックを待たずに返す。書き込み中の別操作に足止めされない。
+  try {
+    if (b.action === "data") { const fr = b.fresh === 1, s = snapshot_(fr), a = verifyRead_(b.u, b.passHash, fr); if (a) privRead_(s, a); return json_(s); }
+    if (b.action === "login") { const a = verifyRead_(b.u, b.passHash, false); return json_(a ? { ok: true, name: a.m } : { ok: false, error: "invalid_login" }); }
+  } catch (err) { return json_({ ok: false, error: "server_error", message: String(err) }); }
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(30000);
     try { repairNames_(); } catch (err) {}
     let res;
     switch (b.action) {
-      case "data": { const a = verify_(b.u, b.passHash), s = snapshot_(b.fresh === 1); if (a) priv_(s, a); return json_(s); }
-      case "login": { const a = verify_(b.u, b.passHash); return json_(a ? { ok: true, name: a.m } : { ok: false, error: "invalid_login" }); }
       case "signup": res = signup_(b); break;
       case "write": res = write_(b); break;
       case "append": res = append_(b); break;
@@ -129,7 +183,7 @@ function doPost(e) {
       case "deleteEvent": res = deleteEvent_(b); break;
       default: return json_({ ok: false, error: "unknown_action" });
     }
-    if (res && res.ok) { CacheService.getScriptCache().remove("core"); if (!b.slim) { res.data = snapshot_(); const a2 = verify_(b.u, b.passHash); if (a2) priv_(res.data, a2); } }
+    if (res && res.ok) { bust_(); if (!b.slim) { res.data = snapshot_(); const a2 = verify_(b.u, b.passHash); if (a2) priv_(res.data, a2); } }
     return json_(res);
   } catch (err) {
     return json_({ ok: false, error: "server_error", message: String(err) });
