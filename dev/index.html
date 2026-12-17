@@ -960,4 +960,11 @@ if(cached&&cached.members){SD=cached;SDdirty=false;try{await loadSheet();await l
 ldrN=0;ldr(true);
 await loadAll(true);ldr(false);openFromHash();
 window.addEventListener("hashchange",openFromHash);})();
-</script></body></html>
+</script><script>
+// 予定タブのアイコン: 絵文字(📅)は日付が固定なので、今日の月・日を描いたカレンダーにする
+(function(){var el=document.querySelector(".tabbar .fab .ti");if(!el)return;var M=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"],last="";
+function f(){var d=new Date(),k=d.getMonth()+"-"+d.getDate();if(k===last)return;last=k;
+el.innerHTML='<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><rect x="5" y="7" width="30" height="29" rx="5" fill="#fff" stroke="rgba(0,0,0,.35)" stroke-width="1"/><path d="M5 12a5 5 0 0 1 5-5h20a5 5 0 0 1 5 5v4H5z" fill="#e5483f"/><circle cx="13" cy="7" r="2.2" fill="#555"/><circle cx="27" cy="7" r="2.2" fill="#555"/><text x="20" y="14.6" text-anchor="middle" font-size="6.6" font-weight="800" fill="#fff" font-family="Arial,Helvetica,sans-serif" letter-spacing=".4">'+M[d.getMonth()]+'</text><text x="20" y="31.4" text-anchor="middle" font-size="15" font-weight="800" fill="#222" font-family="Arial,Helvetica,sans-serif">'+d.getDate()+'</text></svg>';}
+f();setInterval(f,30000);document.addEventListener("visibilitychange",f);})();
+</script>
+</body></html>
