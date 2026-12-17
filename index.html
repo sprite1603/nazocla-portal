@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>NAZOCLA Portal</title>
+<title>ANS_ER portal</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png?v=3">
 <meta name="theme-color" content="#0b1220">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="NAZOCLA">
+<meta name="apple-mobile-web-app-title" content="ANS_ER portal">
 <script src="config.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -20,7 +20,7 @@
   --good:#28c281;--bad:#f2596b;
   color-scheme:dark;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
-}
+;--vo:#5fd38d;--vt:#f6c453;--vx:#f56a7a}
 html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 52px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Maru Gothic",system-ui,sans-serif;line-height:1.6;padding-bottom:calc(64px + env(safe-area-inset-bottom,0px));position:relative}
 body::before{content:"";position:fixed;inset:-15%;z-index:-1;pointer-events:none;
@@ -74,7 +74,8 @@ h2{font-family:"Zen Kaku Gothic New",sans-serif;font-size:1rem;font-weight:700;m
 .postfab:active{transform:scale(.92)}
 .tabbar button.fab .ti{width:56px;height:56px;margin-top:-26px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;border-radius:50%;background:var(--card);border:2px solid var(--acc);color:var(--acc);box-shadow:0 6px 16px rgba(0,0,0,.35),0 0 0 4px var(--bg)}
 .tabbar button.fab .tl{color:var(--acc);font-size:.66rem}
-.tabbar button.fab[aria-selected=true] .ti{background:var(--card2);box-shadow:0 8px 20px rgba(0,0,0,.4),0 0 0 4px var(--bg)}
+.tabbar button.fab[aria-selected=true] .ti{background:var(--acc);color:var(--onacc);box-shadow:0 8px 20px rgba(0,0,0,.4),0 0 0 4px var(--bg)}
+.tabbar button.fab[aria-selected=true] .tl{font-weight:700}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .rx{font:inherit;font-size:.85rem;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
 .rx.on{background:rgba(47,174,102,.2);border-color:var(--acc)}
@@ -90,7 +91,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .cd.empty{background:none;cursor:default;aspect-ratio:auto;height:0;border:0}
 .cd.today{border-color:var(--acc)}
 .cd.sel{background:var(--acc);color:var(--onacc)}
-.cd .dot{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);min-width:6px;height:6px;border-radius:99px;background:var(--rise);font-style:normal;font-size:.55rem;line-height:6px;color:transparent}
+.calflt{display:flex;gap:8px;margin:2px 0 10px}.calflt .chip{flex:1;justify-content:center;text-align:center}
+.cd .dots{position:absolute;bottom:3px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:2px;height:6px;pointer-events:none}
+.cd .dots i{width:6px;height:6px;border-radius:50%;background:var(--rise);flex:none;box-shadow:0 0 0 1px var(--card)}
+.cd .dots b{font-size:.55rem;line-height:6px;font-weight:700;color:var(--mute)}
+.cd.sel .dots i{box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
 .stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
 .stat{border-radius:12px;padding:12px 10px;text-align:center;border:1px solid var(--line)}
 .stat .n{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900;font-size:1.35rem;font-variant-numeric:tabular-nums}
@@ -210,11 +215,17 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .lock .box{background:var(--card);border-radius:22px;padding:14px 26px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-weight:700}
 .spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
 @keyframes spin{to{transform:rotate(360deg)}}
+#lo.btn,#lo.btn.sub.danger,:root #lo.btn.sub{background:#d92d3a!important;color:#fff!important;border:1px solid #d92d3a!important;text-shadow:none!important}
+#my:not([hidden]){display:flex;flex-direction:column}
+#my>.tools{order:100;margin:18px 0 70px}
+#my>#c3d-card{order:-1}
+.pgrid>.empty{grid-column:1/-1;white-space:nowrap;margin:2px 0}.ownchip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 4px;border:1px solid var(--line);border-radius:999px;font-size:.82rem}.ownchip .ic{width:22px!important;height:22px!important;min-width:22px;border-radius:50%;object-fit:cover;font-size:.85rem}
+.logo.lg-img{background:none!important;box-shadow:none!important;overflow:hidden;padding:0}.logo.lg-img img{display:block;width:100%;height:100%;border-radius:9px}
 </style></head><body>
-<header class="topbar" id="topbar" style="cursor:pointer" role="button" aria-label="ページの先頭に戻る"><div class="topbar-inner"><span class="logo">🎲</span><span class="brand">NAZOCLA Portal</span></div></header>
+<header class="topbar" id="topbar" style="cursor:pointer" role="button" aria-label="ページの先頭に戻る"><div class="topbar-inner"><span class="logo lg-img"><img src="dev-logo.png" alt="" width="32" height="32"></span><span class="brand">ANS_ER portal</span></div></header>
 <main>
 <div id="ldr" class="show" role="status" aria-live="polite"><img class="rb" src="loading.webp" alt="" width="88" height="88"><span>読み込んでいます…</span></div>
-<script>window.LDR=[["loading.webp",88,88],["loading2.webp",112,72]];window.ldrPick=function(img){var a=LDR[Math.floor(Math.random()*LDR.length)];img.src=a[0];img.width=a[1];img.height=a[2];img.style.width=a[1]+"px";img.style.height=a[2]+"px";};ldrPick(document.querySelector("#ldr img"));</script>
+<script>window.LDR=[["loading.webp",88,88],["loading2.webp",112,72]];window.ldrPick=function(img){var a=LDR[Math.floor(Math.random()*LDR.length)];img.src=a[0];img.width=a[1];img.height=a[2];img.style.width=a[1]+"px";img.style.height=a[2]+"px";};LDR.forEach(function(a){new Image().src=a[0];});ldrPick(document.querySelector("#ldr img"));</script>
 <p id="st">読み込んでいます…</p>
 <section id="board"></section>
 <section id="rank" hidden></section>
@@ -232,10 +243,10 @@ const API_URL=(window.APP_CONFIG&&window.APP_CONFIG.apiUrl)||"";
 if(window.APP_CONFIG&&window.APP_CONFIG.dev){document.title="[DEV] "+document.title;const b=document.createElement("div");b.id="devbar";b.textContent="DEV 開発用環境 — 本番のデータには触れません";b.style.cssText="position:sticky;z-index:39;text-align:center;font-size:.66rem;font-weight:800;letter-spacing:.06em;padding:3px 0;background:#f5a623;color:#241404;pointer-events:none";document.addEventListener("DOMContentLoaded",()=>{const t=document.getElementById("topbar");if(t)t.after(b);else document.body.prepend(b);const fit=()=>{b.style.top="calc(env(safe-area-inset-top,0px) + "+(t?t.offsetHeight:0)+"px)";};fit();addEventListener("resize",fit);setTimeout(fit,300);});
 (window.APP_CONFIG.devAssets||[]).forEach(f=>{if(/\.css$/.test(f)){const l=document.createElement("link");l.rel="stylesheet";l.href=f;l.id="dev-css";document.head.appendChild(l);}else{const s=document.createElement("script");s.src=f;s.defer=true;document.head.appendChild(s);}});}
 const EV_TAGS=["謎解き公演","持ち帰り謎","ボードゲーム","マダミス","旅行","その他"];
-const TAG_COL={"謎解き公演":"#b794f6","持ち帰り謎":"#f6ad55","ボードゲーム":"#5fd38d","マダミス":"#f56a7a","旅行":"#63b3ed","その他":"#a0aec0"};
+const TAG_COL={"謎解き公演":"#b794f6","持ち帰り謎":"#5fd38d","ボードゲーム":"#f6d453","マダミス":"#f56a7a","旅行":"#63b3ed","その他":"#a0aec0"};
 const tagVar=t=>'--tc:'+(TAG_COL[t]||"#a0aec0");
 const tagBadge=t=>t?' <span class="tagb" style="'+tagVar(t)+'">'+esc(t)+'</span>':'';
-let calAnim="",events=[],board=[],votes=[],calMonth=null,calSel="",dbc=null,assetsC=null,members=[],matches=[],accounts=[],games=[],gameMeta={},busy=false;
+let calMine=(()=>{try{return localStorage.getItem("cal_mine")==="1";}catch(e){return false;}})(),calAnim="",events=[],board=[],comments=[],imgCache={},votes=[],calMonth=null,calSel="",dbc=null,assetsC=null,members=[],matches=[],accounts=[],games=[],gameMeta={},busy=false;
 let profiles={}; // profiles: memberName -> {iconUrl}
 let gameIcons={}; // gameIcons: gameName -> {iconUrl}
 function curUser(){return localStorage.getItem("bg_user")||null;}
@@ -265,11 +276,11 @@ const mg={server_not_connected:"データに接続できませんでした。し
 if(admin){status(e&&e.code==="tool_error"?"スプレッドシートからエラー: "+e.message:(ma[e&&e.code]||"うまくいきませんでした("+(e&&e.code||"不明")+")。"),true);}
 else{status((mg[e&&e.code])||"うまくいきませんでした。しばらくしてからもう一度お試しください。",true);}}
 function avatarHTML(name,cls){const p=profiles[name];cls=cls||"ic";
-if(p&&p.iconUrl)return'<img class="'+cls+'" src="'+esc(p.iconUrl)+'" alt="">';
+if(p&&p.iconUrl)return'<img class="'+cls+'" src="'+esc(p.iconUrl)+'" alt="" referrerpolicy="no-referrer" loading="lazy">';
 const ch=esc((name||"?").trim()[0]||"?");
 return'<span class="'+cls+'" style="display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--mute)">'+ch+'</span>';}
 function gameIconHTML(name,cls){const p=gameIcons[name];cls=cls||"ic";
-if(p&&p.iconUrl)return'<img class="'+cls+'" src="'+esc(p.iconUrl)+'" alt="">';
+if(p&&p.iconUrl)return'<img class="'+cls+'" src="'+esc(p.iconUrl)+'" alt="" referrerpolicy="no-referrer" loading="lazy">';
 const ch=esc((name||"?").trim()[0]||"?");
 return'<span class="'+cls+'" style="display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--mute)">'+ch+'</span>';}
 // ---- データ層: GitHub Pages から Google Apps Script(スプレッドシート)の API を呼ぶ ----
@@ -277,7 +288,7 @@ let SD=null,SDdirty=true,pend=[];
 function authObj(){const u=localStorage.getItem("bg_user"),p=localStorage.getItem("bg_ph");return u&&p?{u:u,passHash:p}:{};}
 async function sha256Hex(s){const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");}
 function cacheSave(){try{localStorage.setItem("bg_cache",JSON.stringify(SD));}catch(e){}}
-async function apiGet(){const au=authObj();const r=au.u?await fetch(API_URL,{method:"POST",body:JSON.stringify(Object.assign({action:"data"},au))}):await fetch(API_URL+"?action=data");const j=await r.json();if(!j||!j.ok)throw new Error("データを取得できませんでした");return j;}
+async function apiGet(){const au=authObj(),fr=window.FRESH?1:0;window.FRESH=0;const r=au.u?await fetch(API_URL,{method:"POST",body:JSON.stringify(Object.assign({action:"data",fresh:fr},au))}):await fetch(API_URL+"?action=data"+(fr?"&fresh=1":""));const j=await r.json();if(!j||!j.ok)throw new Error("データを取得できませんでした");return j;}
 async function fetchSD(){SD=await apiGet();SDdirty=false;cacheSave();}
 async function apiPost(action,data){const r=await fetch(API_URL,{method:"POST",body:JSON.stringify(Object.assign({action:action},data||{}))});const j=await r.json();
 if(!j.ok){const e=new Error(j.message||j.error||"error");e.code=j.error;throw e;}
@@ -290,7 +301,7 @@ async function writeRange(range,values){if(/^ratings!/.test(range)){pend.push({r
 await flushW();await apiPost("write",Object.assign({ops:[{range:range,values:values}]},authObj()));}
 async function appendRow(sheet,cols){await flushW();await apiPost("append",Object.assign({sheet:sheet,cols:cols},authObj()));}
 function isQuotaErr(e){return false;}
-function blobUrl(id){return id?(String(id).indexOf("data:")===0?id:"/_blob/"+id):null;}
+function blobUrl(id){return id?(String(id).indexOf("data:")===0||/^https:\/\//.test(String(id))?id:"/_blob/"+id):null;} // data:画像、またはwebの画像URL(https)
 function readImageResized(file,maxDim,quality){return new Promise((resolve,reject)=>{const img=new Image();const url=URL.createObjectURL(file);
 img.onload=()=>{let w=img.width,h=img.height;if(w>h){if(w>maxDim){h=Math.round(h*maxDim/w);w=maxDim;}}else{if(h>maxDim){w=Math.round(w*maxDim/h);h=maxDim;}}
 const cv=document.createElement("canvas");cv.width=w;cv.height=h;const ctx=cv.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
@@ -302,7 +313,7 @@ const ic=SD.icons||[];const rows=n==="profiles"?ic.filter(r=>r[0]==="member"):n=
 return{docs:rows.map(r=>({data:()=>n==="settings"?{key:r[0],value:r[1]}:{name:r[1],iconId:r[2]}}))};}}),
 doc:path=>({set:async v=>{await flushW();await apiPost("setDoc",Object.assign({coll:path.split("/")[0],name:v.name||v.key,value:v.iconId!==undefined?v.iconId:v.value},authObj()));}})};
 function parseRes(s){return String(s).split(/[,、]/).map(x=>{const p=x.trim().split(/[:：]/);return{n:(p[0]||"").trim(),k:parseInt(p[1],10)}}).filter(x=>x.n&&!isNaN(x.k));}
-let ratings=[],ratingsIdx=new Map(),ratingsNextRow=2;
+let themes={};let ratings=[],ratingsIdx=new Map(),ratingsNextRow=2;
 async function loadSheet(){
 const m=await getRows("members!A2:G"),h=await getRows("matches!A2:C"),a=await getRows("accounts!A2:C"),g=await getRows("games!A2:D"),rr=await getRows("ratings!A2:E");
 accounts=a.filter(r=>r[0]).map((r,i)=>({u:String(r[0]).trim(),p:String(r[1]||""),m:String(r[2]||"").trim(),row:i+2}));
@@ -310,16 +321,20 @@ members=m.filter(r=>r[0]).map((r,i)=>({name:String(r[0]).trim(),note:r[1]||"",fa
 matches=h.map((r,i)=>({date:r[0]||"",game:r[1]||"",res:parseRes(r[2]||""),row:i+2})).filter(x=>x.res.length&&x.game);
 games=g.filter(r=>r[0]).map(r=>String(r[0]).trim());
 gameMeta={};g.forEach((r,i)=>{if(!r[0])return;const mn=parseInt(r[1],10),mx=parseInt(r[2],10);gameMeta[String(r[0]).trim()]={min:isNaN(mn)?0:mn,max:isNaN(mx)?(isNaN(mn)?0:mn):mx,hide:String(r[3]||"").trim().toUpperCase()==="TRUE",row:i+2};});
-events=(SD&&SD.events||[]).map((r,i)=>({date:String(r[0]||""),title:String(r[1]||""),time:String(r[2]||""),place:String(r[3]||""),by:String(r[4]||""),game:String(r[5]||""),mem:String(r[6]||"").split(/[,、]/).map(x=>x.trim()).filter(Boolean),tag:String(r[7]||""),row:i+2})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&x.title);
+events=(SD&&SD.events||[]).map((r,i)=>({date:String(r[0]||""),title:String(r[1]||""),time:String(r[2]||""),place:String(r[3]||""),by:String(r[4]||""),game:String(r[5]||""),mem:String(r[6]||"").split(/[,、]/).map(x=>x.trim()).filter(Boolean),tag:String(r[7]||""),end:String(r[8]||""),row:i+2})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&x.title).map(x=>{if(!(/^\d{4}-\d{2}-\d{2}$/.test(x.end)&&x.end>x.date))x.end="";return x;});
 board=(SD&&SD.board||[]).map(r=>{let R={};try{R=JSON.parse(String(r[9]||"{}"))||{};}catch(e){R={};}
 const lg=String(r[4]||"").split(",").map(x=>x.trim()).filter(Boolean);if(lg.length)R["🙋"]=[...new Set([...(R["🙋"]||[]),...lg])];
-return{id:String(r[0]),by:String(r[1]||""),text:String(r[2]||""),game:String(r[3]||""),at:String(r[5]||""),status:String(r[6]||""),cands:String(r[7]||"").split("|").filter(Boolean),fin:String(r[8]||""),tag:String(r[10]||""),react:R};}).filter(x=>x.id&&x.text).reverse();
+return{id:String(r[0]),by:String(r[1]||""),text:String(r[2]||""),game:String(r[3]||""),at:String(r[5]||""),status:String(r[6]||""),cands:String(r[7]||"").split("|").filter(Boolean),fin:String(r[8]||""),tag:String(r[10]||""),img:String(r[11]||""),react:R};}).filter(x=>x.id&&x.text).reverse();
+comments=(SD&&SD.comments||[]).map(r=>({id:String(r[0]),pid:String(r[1]),by:String(r[2]||""),text:String(r[3]||""),at:String(r[4]||"")})).filter(x=>x.id&&x.text);
 votes=(SD&&SD.votes||[]).map(r=>({id:String(r[0]),m:String(r[1]||""),a:String(r[2]||"").split(","),at:String(r[3]||"")}));
 ratings=rr.filter(r=>r[0]).map((r,i)=>({m:String(r[0]).trim(),g:String(r[1]||"").trim(),r:parseFloat(r[2])||1500,n:parseInt(r[3],10)||0,w:parseInt(r[4],10)||0,row:i+2}));
 ratingsIdx=new Map(ratings.map(e=>[e.m+"|"+e.g,e]));ratingsNextRow=ratings.length+2;
 // adminアカウントは、本人以外のユーザーには見せない(メンバー一覧・参加者・投稿者・リアクション・投票)
 const hid=new Set();members.forEach(x=>{if(String(x.name).toLowerCase()==="admin")hid.add(x.name);});accounts.forEach(a=>{if(String(a.u).toLowerCase()==="admin"&&a.m)hid.add(a.m);});
 const me0=curMemberName();if(me0)hid.delete(me0);
+themes={};(SD&&SD.themes||[]).forEach(r=>{if(r[0])themes[String(r[0]).trim()]=String(r[1]||"").trim();});
+if(window.devSetPalette)devSetPalette((SD&&SD.colors||[]).map(r=>({name:String(r[0]||"").trim(),hex:String(r[1]||"").trim(),on:String(r[2]||"").trim()})));
+if(window.devApplyTheme)devApplyTheme(me0?(themes[me0]||""):"");
 if(hid.size){members=members.filter(x=>!hid.has(x.name));
 events.forEach(e=>{e.mem=e.mem.filter(n=>!hid.has(n));if(hid.has(e.by))e.by="匿名";});
 board.forEach(p=>{if(hid.has(p.by))p.by="匿名:admin";Object.keys(p.react).forEach(k=>{if(Array.isArray(p.react[k]))p.react[k]=p.react[k].filter(n=>!hid.has(n));});});
@@ -346,7 +361,7 @@ qs2.docs.forEach(d=>{const v=d.data();if(!v||!v.name)return;gameIcons[v.name]={i
 try{const qs3=await dbc.collection("settings").get();
 qs3.docs.forEach(d=>{const v=d.data();if(!v||v.key!=="kFactor")return;const n=parseFloat(v.value);if(!isNaN(n)&&n>0)kFactor=n;});}catch(e){}}
 let ldrN=0;
-function ldr(on){const e=$("#ldr");if(!e)return;ldrN=Math.max(0,ldrN+(on?1:-1));if(ldrN>0){if(!e.classList.contains("show"))ldrPick(e.querySelector("img"));e.classList.add("show");}else e.classList.remove("show");}
+function ldr(on){const e=$("#ldr");if(!e)return;ldrN=Math.max(0,ldrN+(on?1:-1));if(ldrN>0){e.classList.add("show");}else{e.classList.remove("show");setTimeout(()=>{if(ldrN===0)ldrPick(e.querySelector("img"));},400);}}
 async function loadAll(force){ldr(true);try{if(force===true||(force&&force.type))SDdirty=true;await loadSheet();await loadProfiles();status("");render();}catch(e){fail(e);}finally{ldr(false);}}
 // 総当たりのイロレーティング計算(1試合分)。gameKey=""は総合(全ゲーム合算)用のプール。
 function eloDelta(P){const d={};P.forEach(x=>d[x.n]=0);
@@ -420,11 +435,12 @@ const hide=hid(mObj,gk)&&name!==me;return'<div class="prow2"><span class="nm">'+
 const hist=matches.filter(mm=>mm.res.some(x=>x.n===name)).slice().reverse().slice(0,20)
 .map(mm=>{const mine=mm.res.find(x=>x.n===name);return'<div class="card" style="margin-bottom:6px"><b>'+esc(mm.game)+'</b><p style="margin:2px 0;color:var(--mute);font-size:.85rem">'+esc(mm.date)+' ・ '+mine.k+'位</p></div>';}).join("")||'<p class="empty">対戦履歴はまだありません。</p>';
 const ovl=document.createElement("div");ovl.className="ovl";
-ovl.innerHTML='<div class="pop" role="dialog" aria-label="プロフィール" style="max-width:420px"><div class="mcard" style="margin-bottom:10px">'+avatarHTML(name,"ic lg")+'<div><b style="font-size:1.1rem">'+esc(name)+'</b>'+(mObj.note?'<p style="margin:2px 0;color:var(--mute);font-size:.85rem">'+esc(mObj.note)+'</p>':'')+(mObj.fav?'<p style="margin:2px 0;color:var(--mute);font-size:.85rem">好きなゲーム: '+esc(mObj.fav)+'</p>':'')+'</div></div>'+(RATING?'<h3 style="font-size:.9rem;margin:10px 0 4px">ゲームごとのレート</h3>'+gRows+'<h3 style="font-size:.9rem;margin:14px 0 4px">最近の対戦履歴</h3><div class="pophist">'+hist+'</div>':"")+'<button class="btn sub" id="pshare" style="margin-top:14px;width:100%">プロフィールのリンクをコピー</button><button class="btn pclose" style="margin-top:8px">閉じる</button></div>';
+ovl.innerHTML='<div class="pop" role="dialog" aria-label="プロフィール" style="max-width:420px"><div class="mcard" style="margin-bottom:10px">'+avatarHTML(name,"ic lg")+'<div><b style="font-size:1.1rem">'+esc(name)+'</b>'+(mObj.note?'<p style="margin:2px 0;color:var(--mute);font-size:.85rem">'+esc(mObj.note)+'</p>':'')+'</div></div>'+'<h3 style="font-size:.9rem;margin:10px 0 4px">持っているゲーム</h3>'+((mObj.owned&&mObj.owned.length)?'<div style="display:flex;flex-wrap:wrap;gap:6px">'+mObj.owned.map(g=>'<span class="ownchip">'+gameIconHTML(g,"ic")+esc(g)+'</span>').join("")+'</div>':'<p class="empty" style="margin:2px 0">登録はまだありません。</p>')+(RATING?'<h3 style="font-size:.9rem;margin:14px 0 4px">ゲームごとのレート</h3>'+gRows+'<h3 style="font-size:.9rem;margin:14px 0 4px">最近の対戦履歴</h3><div class="pophist">'+hist+'</div>':"")+(isAdmin()&&window.DEV_THEME_COLORS?'<h3 style="font-size:.9rem;margin:14px 0 4px">テーマカラー(管理者のみ)</h3><div style="display:flex;gap:8px;flex-wrap:wrap" id="thpick"><button type="button" data-c="orig" style="height:30px;padding:0 10px;border-radius:15px;border:2px solid '+((themes[name]||"")==="orig"?"var(--ink)":"var(--line)")+';background:var(--card);color:var(--ink);font-size:.75rem;cursor:pointer">元</button>'+window.DEV_THEME_COLORS.map(c=>'<button type="button" data-c="'+c.name+'" aria-label="'+c.name+'" style="width:30px;height:30px;border-radius:50%;background:'+c.hex+';cursor:pointer;border:3px solid '+(((themes[name]||"")===c.name||(!themes[name]&&c.name==="Cyan"))?"var(--ink)":"transparent")+'"></button>').join("")+'</div>':'')+'<button class="btn sub" id="pshare" style="margin-top:14px;width:100%">プロフィールのリンクをコピー</button><button class="btn pclose" style="margin-top:8px">閉じる</button></div>';
 document.body.appendChild(ovl);
 const close=()=>ovl.remove();
 ovl.querySelector(".pclose").onclick=close;
 ovl.onclick=ev=>{if(ev.target===ovl)close();};
+ovl.querySelectorAll("#thpick button").forEach(b=>b.onclick=async()=>{await act(()=>apiPost("setTheme",Object.assign({member:name,color:b.dataset.c},authObj())),"テーマカラーを変更しました");close();showProfile(name);});
 ovl.querySelector("#pshare").onclick=async ev=>{const url=shareProfileURL(name);
 try{await navigator.clipboard.writeText(url);ev.target.textContent="コピーしました";setTimeout(()=>{ev.target.textContent="プロフィールのリンクをコピー";},1500);}
 catch(e){window.prompt("このURLをコピーしてください",url);}};}
@@ -578,7 +594,7 @@ if(file){status("画像をアップロードしています…");const r=await a
 busy=false;unlockUI();close();await loadAll();if(cb)cb(n);}catch(e){busy=false;unlockUI();fail(e);}};}
 function isAdminAcct(n){const l=String(n).toLowerCase();return l==="admin"||accounts.some(a=>String(a.u).toLowerCase()==="admin"&&a.m===n);}
 function renderMembers(box){const st=ratingsFor("").filter(s=>!isAdminAcct(s.name)),me=curMemberName();
-box.innerHTML='<div class="grid">'+st.map(s=>{const m=members.find(x=>x.name===s.name)||{};const hide=s.priv&&s.name!==me;return'<div class="card mcard clk" data-name="'+esc(s.name)+'">'+avatarHTML(s.name,"ic lg")+'<div><b>'+esc(s.name)+'</b><p>'+esc(m.note)+'</p><p>好きなゲーム: '+esc(m.fav||"未登録")+'</p>'+(RATING?'<p>総合レート '+(hide?"非公開":Math.round(s.r)+' ・ '+s.n+'戦'+s.w+'勝')+'</p>':"")+'</div></div>'}).join("")+'</div><p class="sub" style="color:var(--mute);font-size:.8rem">カードをタップすると詳しいプロフィールを見られます。新しいメンバーはアカウント登録(サインアップ)から追加されます。</p>';
+box.innerHTML='<div class="grid">'+st.map(s=>{const m=members.find(x=>x.name===s.name)||{};const hide=s.priv&&s.name!==me;return'<div class="card mcard clk" data-name="'+esc(s.name)+'">'+avatarHTML(s.name,"ic lg")+'<div><b>'+esc(s.name)+'</b><p>'+esc(m.note)+'</p>'+(RATING?'<p>総合レート '+(hide?"非公開":Math.round(s.r)+' ・ '+s.n+'戦'+s.w+'勝')+'</p>':"")+'</div></div>'}).join("")+'</div><p class="sub" style="color:var(--mute);font-size:.8rem">カードをタップすると詳しいプロフィールを見られます。新しいメンバーはアカウント登録(サインアップ)から追加されます。</p>';
 box.querySelectorAll(".mcard.clk").forEach(el=>el.onclick=()=>showProfile(el.dataset.name));}
 function memSeg(active){if(!RATING)return"";return'<div class="seg"><button type="button" data-go="mem" aria-pressed="'+(active==="mem")+'">👥 メンバー</button><button type="button" data-go="rank" aria-pressed="'+(active==="rank")+'">🏆 ランキング</button></div>';}
 function bindSeg(sec){sec.querySelectorAll(".seg button[data-go]").forEach(x=>x.onclick=()=>showTab(x.dataset.go));}
@@ -603,8 +619,60 @@ return'<a href="'+m+'" target="_blank" rel="noopener noreferrer nofollow" style=
 function mineIds(){return (curUser()&&SD&&SD.mine)||[];}
 function anonName(by){return by.indexOf("匿名:")===0?"匿名":by;}
 function postStatusHTML(p){if(p.status==="poll")return'<p style="margin:6px 0;color:var(--rise);font-weight:700">🗳 日程調整中</p>';if(p.status==="done")return'<p style="margin:6px 0;color:var(--good);font-weight:700">✅ 日程確定: '+esc(fmtCand(p.fin))+'</p>';return'<p style="margin:6px 0;color:var(--mute);font-size:.8rem">📢 メンバー募集中</p>';}
+function commentsHTML(p,me){const cs=comments.filter(c=>c.pid===p.id);
+return'<div class="cmts" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">'+cs.map(c=>'<div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:6px;font-size:.84rem"><div style="min-width:0;flex:1"><b>'+esc(c.by)+'</b> <span style="font-size:.7rem;color:var(--mute)">'+esc(c.at)+'</span><div style="white-space:pre-wrap;word-break:break-word">'+linkify(c.text)+'</div></div>'+(me&&(c.by===me||isAdmin())?'<button type="button" class="cdel" data-cid="'+esc(c.id)+'" aria-label="コメントを削除" style="background:none;border:0;color:var(--mute);cursor:pointer;font-size:.72rem;text-decoration:underline;white-space:nowrap">削除</button>':'')+'</div>').join("")
++(me?'<form class="cf" data-pid="'+esc(p.id)+'" style="display:flex;gap:6px"><input name="c" maxlength="200" placeholder="返信を書く" required style="flex:1;min-width:0;font:inherit;font-size:.85rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px"><button class="btn sub" type="submit" style="padding:6px 12px;font-size:.82rem">送信</button></form>':'')+'</div>';}
+async function loadPostImages(box){box.querySelectorAll("img.pimg").forEach(async im=>{const id=im.dataset.iid;if(!id)return;
+if(imgCache[id]){im.src=imgCache[id];return;}
+try{const r=await fetch(API_URL+"?action=img&id="+encodeURIComponent(id));const j=await r.json();if(j&&j.ok&&/^data:image\//.test(j.data)){imgCache[id]=j.data;im.src=j.data;}}catch(e){}});}
+function showPostDetail(pid){const ovl=document.createElement("div");ovl.className="ovl";document.body.appendChild(ovl);
+const close=()=>ovl.remove();ovl.onclick=ev=>{if(ev.target===ovl)close();};
+const draw=()=>{const p=board.find(x=>x.id===pid);if(!p){close();return;}const me=curMemberName(),isAnon=p.by.indexOf("匿名:")===0,l=p.react["🙋"]||[];
+ovl.innerHTML='<div class="pop" role="dialog" aria-label="投稿の詳細" style="max-height:90vh;overflow-y:auto"><div class="mcard" style="margin-bottom:6px">'+(isAnon?avatarHTML("匿"):avatarHTML(p.by))+'<div style="min-width:0"><b>'+esc(anonName(p.by))+'</b><p style="margin:0;font-size:.75rem">'+esc(p.at)+'</p></div></div>'
++'<p style="margin:2px 0;color:var(--ink);white-space:pre-wrap;word-break:break-word">'+linkify(p.text)+'</p>'
++(p.img?'<img class="pimg" data-iid="'+esc(p.img)+'" alt="投稿の画像" style="display:block;max-width:100%;max-height:60vh;border-radius:8px;margin:8px 0;background:var(--bg);min-height:60px">':'')
++postStatusHTML(p)+(l.length?'<p style="margin:6px 0 0;font-size:.75rem;word-break:break-all">🙋 '+l.map(esc).join("、")+'</p>':'')
++commentsHTML(p,me)+(me?'':'<p style="font-size:.78rem;color:var(--mute);margin:6px 0 0">返信するにはログインしてください</p>')
++'</div>';
+loadPostImages(ovl);
+ovl.querySelectorAll(".cf").forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(!needLogin())return;const t=f.c.value.trim();if(!t)return;await act(()=>apiPost("addComment",Object.assign({id:f.dataset.pid,text:t},authObj())),"返信しました");draw();});
+ovl.querySelectorAll(".cdel").forEach(b=>b.onclick=async()=>{await act(()=>apiPost("deleteComment",Object.assign({cid:b.dataset.cid},authObj())),"削除しました");draw();});};
+draw();}
+
+// マイページの「アカウント設定」(ログインID・パスワードの変更。現在のパスワードの確認つき)
+function acctCard(c,acc){
+const inp='style="width:100%;box-sizing:border-box;margin-top:6px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px"';
+c.innerHTML='<b style="font-size:1rem">アカウント設定</b>'
++'<details style="margin-top:8px"><summary style="cursor:pointer">ログインIDを変更</summary><form id="fuser" autocomplete="off"><p style="margin:6px 0 0;font-size:.74rem;color:var(--mute)">いまのID: <b>'+esc(acc.u)+'</b>(画面に出る名前は変わりません)</p><input name="n" placeholder="新しいログインID" maxlength="40" required '+inp+'><input name="p" type="password" placeholder="現在のパスワード" required autocomplete="current-password" '+inp+'><button class="btn" type="submit" style="margin-top:8px;width:100%">変更する</button><p style="margin:6px 0 0;font-size:.72rem;color:var(--mute)">ほかの端末では、新しいIDで入り直す必要があります。</p></form></details>'
++'<details style="margin-top:8px"><summary style="cursor:pointer">パスワードを変更</summary><form id="fpass" autocomplete="off"><input name="o" type="password" placeholder="現在のパスワード" required autocomplete="current-password" '+inp+'><input name="n" type="password" placeholder="新しいパスワード(4文字以上)" required autocomplete="new-password" '+inp+'><input name="n2" type="password" placeholder="新しいパスワード(確認)" required autocomplete="new-password" '+inp+'><button class="btn" type="submit" style="margin-top:8px;width:100%">変更する</button><p style="margin:6px 0 0;font-size:.72rem;color:var(--mute)">ほかの端末では、新しいパスワードで入り直す必要があります。</p></form></details>';
+const errMsg=e=>e&&e.code==="auth"?"現在のパスワードが違います":e&&(e.code==="user_exists"||e.code==="name_exists")?"そのログインIDはすでに使われています":e&&e.code==="invalid"?"使えない入力です(空白・カンマ・admin などは使えません)":null;
+c.querySelector("#fuser").onsubmit=async ev=>{ev.preventDefault();if(busy)return;const f=ev.target,nu=f.n.value.trim();
+if(!nu){status("新しいログインIDを入力してください",true);return;}if(nu===acc.u){status("いまのIDと同じです",true);return;}
+if(/[\s,|]/.test(nu)||nu.toLowerCase()==="admin"){status("使えないIDです(空白・カンマ・admin は使えません)",true);return;}
+busy=true;lockUI("変更しています…");try{const ph=await sha256Hex(f.p.value);await apiPost("changeUser",{u:acc.u,passHash:ph,newU:nu});
+localStorage.setItem("bg_user",nu);localStorage.setItem("bg_ph",ph);localStorage.removeItem("bg_cache");await loadSheet();busy=false;unlockUI();status("ログインIDを変更しました");render();}
+catch(e){busy=false;unlockUI();const m=errMsg(e);if(m)status(m,true);else fail(e);}};
+c.querySelector("#fpass").onsubmit=async ev=>{ev.preventDefault();if(busy)return;const f=ev.target,n=f.n.value;
+if(n.length<4){status("新しいパスワードは4文字以上にしてください",true);return;}if(n!==f.n2.value){status("新しいパスワード(確認)が一致しません",true);return;}
+busy=true;lockUI("変更しています…");try{const oh=await sha256Hex(f.o.value),nh=await sha256Hex(n);await apiPost("changePass",{u:acc.u,passHash:oh,newPassHash:nh});
+localStorage.setItem("bg_ph",nh);busy=false;unlockUI();status("パスワードを変更しました");f.reset();}
+catch(e){busy=false;unlockUI();const m=errMsg(e);if(m)status(m,true);else fail(e);}};
+}
+// 管理者がメンバーのアカウントを作る(表示名・ログインID・初期パスワード)
+function newAcctForm(c){
+const inp='style="width:100%;box-sizing:border-box;margin-top:6px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px"';
+c.innerHTML='<b style="font-size:1rem">アカウントを作成</b><form id="fna" autocomplete="off"><p style="margin:8px 0 0;font-size:.74rem;color:var(--mute);line-height:1.6">メンバーを追加します。作成後、ログインIDと初期パスワードを本人に伝えてください(本人があとから変更できます)。</p><input name="nm" placeholder="表示名(アプリに出る名前)" maxlength="40" required '+inp+'><input name="u" placeholder="ログインID" maxlength="40" required autocapitalize="off" '+inp+'><input name="p" type="text" placeholder="初期パスワード(4文字以上)" required autocomplete="off" '+inp+'><button class="btn" type="submit" style="margin-top:10px;width:100%">作成する</button></form>';
+c.querySelector("#fna").onsubmit=async ev=>{ev.preventDefault();if(busy)return;const f=ev.target,nm=f.nm.value.trim(),u=f.u.value.trim(),p=f.p.value;
+const bad=x=>!x||/[\s,、|]/.test(x)||x.toLowerCase()==="admin";
+if(bad(nm)||bad(u)){status("表示名・ログインIDに、空白・カンマ・縦線・admin は使えません",true);return;}
+if(p.length<4){status("初期パスワードは4文字以上にしてください",true);return;}
+if(accounts.some(x=>x.u.toLowerCase()===u.toLowerCase()||x.u.toLowerCase()===nm.toLowerCase())||members.some(x=>x.name.toLowerCase()===nm.toLowerCase()||x.name.toLowerCase()===u.toLowerCase())){status("その名前またはIDはすでに使われています",true);return;}
+busy=true;lockUI("作成しています…");
+try{const nh=await sha256Hex(p);await apiPost("createAccount",Object.assign({name:nm,newU:u,newPassHash:nh},authObj()));await loadSheet();busy=false;unlockUI();status("「"+nm+"」のアカウントを作成しました");c.innerHTML='<b style="font-size:1rem">作成しました</b><p style="margin:10px 0 0;line-height:1.8;font-size:.88rem">表示名: <b>'+esc(nm)+'</b><br>ログインID: <b>'+esc(u)+'</b><br>初期パスワード: <b>'+esc(p)+'</b></p><p style="margin:8px 0 0;font-size:.74rem;color:var(--mute)">この内容を本人に伝えてください。この画面を閉じると、パスワードは見られなくなります。</p>';}
+catch(e){busy=false;unlockUI();if(e&&(e.code==="user_exists"||e.code==="name_exists"))status("その名前またはIDはすでに使われています",true);else if(e&&e.code==="invalid")status("使えない入力です(空白・カンマ・縦線・admin など)",true);else fail(e);}};
+}
 function renderBoard(box){const me=curMemberName(),mine=mineIds();let bc=[];
-box.innerHTML='<button type="button" class="postfab" id="bfopen" aria-label="掲示板に投稿する"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><form id="bpf"'+(boardFormOpen?'':' hidden')+'><label>投稿内容<textarea name="t" rows="3" maxlength="300" placeholder="例: ボドゲがやりたいんだよォーーッ" required style="font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical"></textarea></label><div style="font-size:.85rem;color:var(--mute)">日時候補(任意・未定ならそのまま)<div class="cand"><input type="date" id="bcd"><div class="r2"><input type="time" id="bct" aria-label="開始時刻"><span>〜</span><input type="time" id="bce" aria-label="終了時刻(任意)"><button type="button" class="btn sub" id="bca" style="padding:6px 10px">追加</button></div></div><div id="bcl" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div></div>'+tagChipsHTML("bt","","予定のタグ(任意・日程候補を入れたとき、決まった予定に付きます)")+'<div class="toggle-row"><span class="tlabel">匿名で投稿する(名前は表示されません)</span><label class="toggle"><input type="checkbox" name="anon"><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div><button class="btn" type="submit">投稿する</button><p style="margin:0;color:var(--mute);font-size:.75rem">日時候補を入れると、そのまま日程調整が始まります。未定の場合は、あとから投稿者が「日程調整を始める」を押せます。</p><button type="button" class="btn sub" id="bfclose">閉じる</button></form><h2>やりたいこと掲示板</h2>'
+box.innerHTML='<button type="button" class="postfab" id="bfopen" aria-label="掲示板に投稿する"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><form id="bpf"'+(boardFormOpen?'':' hidden')+'><label>投稿内容<textarea name="t" rows="3" maxlength="300" placeholder="例: ボドゲがやりたいんだよォーーッ" required style="font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical"></textarea></label><div style="font-size:.85rem;color:var(--mute)">日時候補(任意・未定ならそのまま)<div class="cand"><input type="date" id="bcd"><div class="r2"><input type="time" id="bct" aria-label="開始時刻"><span>〜</span><input type="time" id="bce" aria-label="終了時刻(任意)"><button type="button" class="btn sub" id="bca" style="padding:6px 10px">追加</button></div></div><div id="bcl" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div></div>'+tagChipsHTML("bt","","予定のタグ(任意・日程候補を入れたとき、決まった予定に付きます)")+'<div style="font-size:.85rem;color:var(--mute)">画像(任意)<div style="display:flex;gap:8px;align-items:center;margin-top:4px"><label class="btn sub" style="padding:6px 12px;margin:0;cursor:pointer;font-size:.82rem">📷 画像を選ぶ<input type="file" id="bimg" accept="image/*" hidden></label><span id="bimgn" style="font-size:.75rem"></span></div><img id="bimgp" alt="" hidden style="max-width:100%;max-height:160px;border-radius:8px;margin-top:6px"></div><div class="toggle-row"><span class="tlabel">匿名で投稿する(名前は表示されません)</span><label class="toggle"><input type="checkbox" name="anon"><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div><button class="btn" type="submit">投稿する</button><p style="margin:0;color:var(--mute);font-size:.75rem">日時候補を入れると、そのまま日程調整が始まります。未定の場合は、あとから投稿者が「日程調整を始める」を押せます。</p><button type="button" class="btn sub" id="bfclose">閉じる</button></form><h2>やりたいこと掲示板</h2>'
 +(board.length?board.map(p=>{const isAnon=p.by.indexOf("匿名:")===0,own=me&&(p.by===me||isAdmin()||mine.includes(p.id));
 const l=p.react["🙋"]||[],on=me&&l.includes(me);
 const re='<button type="button" class="rx'+(on?' on':'')+'" data-id="'+esc(p.id)+'" data-e="🙋">🙋 参加したい！'+(l.length?' '+l.length:'')+'</button>';
@@ -614,21 +682,27 @@ let ctl="";
 if(p.status==="poll")ctl='<button type="button" class="btn bpoll" data-id="'+esc(p.id)+'" style="padding:6px 12px;font-size:.82rem">🗳 回答する・結果を見る('+nv+'人)</button>';
 else if(p.status==="done")ctl='<button type="button" class="btn sub bpoll" data-id="'+esc(p.id)+'" style="padding:6px 12px;font-size:.82rem">結果を見る</button>';
 else if(own)ctl='<button type="button" class="btn sub bstart" data-id="'+esc(p.id)+'" style="padding:6px 12px;font-size:.82rem">🗳 日程調整を始める</button>';
-return'<div class="card" style="margin-bottom:8px"><div class="mcard" style="margin-bottom:6px">'+(isAnon?avatarHTML("匿"):avatarHTML(p.by))+'<div style="min-width:0"><b>'+esc(anonName(p.by))+'</b>'+(isAnon&&isAdmin()?' <span style="font-size:.72rem;color:var(--mute)">(管理者のみ表示: '+(SD&&SD.anonBy?esc(SD.anonBy[p.id]||'特定できません'):'未取得・再読み込みしてください')+')</span>':'')+'<p style="margin:0;font-size:.75rem">'+esc(p.at)+'</p></div></div><p style="margin:2px 0;color:var(--ink);white-space:pre-wrap;word-break:break-word">'+linkify(p.text)+'</p>'+postStatusHTML(p)
+return'<div class="card pcard" data-pid="'+esc(p.id)+'" style="margin-bottom:8px;cursor:pointer"><div class="mcard" style="margin-bottom:6px">'+(isAnon?avatarHTML("匿"):avatarHTML(p.by))+'<div style="min-width:0"><b>'+esc(anonName(p.by))+'</b>'+(isAnon&&isAdmin()?' <span style="font-size:.72rem;color:var(--mute)">(管理者のみ表示: '+(SD&&SD.anonBy?esc(SD.anonBy[p.id]||'特定できません'):'未取得・再読み込みしてください')+')</span>':'')+'<p style="margin:0;font-size:.75rem">'+esc(p.at)+'</p></div></div><p style="margin:2px 0;color:var(--ink);white-space:pre-wrap;word-break:break-word">'+linkify(p.text)+'</p>'+(p.img?'<img class="pimg" data-iid="'+esc(p.img)+'" alt="投稿の画像" style="display:block;max-width:100%;max-height:320px;border-radius:8px;margin:6px 0;background:var(--bg);min-height:60px">':'')+postStatusHTML(p)
 +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+re+'</div>'+(names?'<p style="margin:6px 0 0;font-size:.75rem;word-break:break-all">🙋 '+names+'</p>':'')
-+'<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">'+ctl+(own?'<button type="button" class="btn sub danger bdel" data-id="'+esc(p.id)+'" style="padding:6px 10px;font-size:.78rem;margin-left:auto">削除</button>':'')+'</div></div>';}).join(""):'<p class="empty">まだ投稿がありません。最初の投稿をしてみましょう。</p>');
++(()=>{const n=comments.filter(c=>c.pid===p.id).length;return'<p style="margin:8px 0 0;font-size:.78rem;color:var(--mute)">💬 '+(n?n+'件の返信':'返信する')+'</p>';})()+'<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">'+ctl+(own?'<button type="button" class="btn sub danger bdel" data-id="'+esc(p.id)+'" style="padding:6px 10px;font-size:.78rem;margin-left:auto">削除</button>':'')+'</div></div>';}).join(""):'<p class="empty">まだ投稿がありません。最初の投稿をしてみましょう。</p>');
 const drawC=()=>{const l=$("#bcl");l.innerHTML=bc.map((c,i)=>'<span class="chip" data-i="'+i+'">'+esc(fmtCand(c))+' ✕</span>').join("");l.querySelectorAll(".chip").forEach(x=>x.onclick=()=>{bc.splice(+x.dataset.i,1);drawC();});};
 $("#bca").onclick=()=>{const d=$("#bcd").value,t=$("#bct").value,t2=$("#bce").value;if(!d)return;const c=d+(t?" "+t+(t2&&t2>t?"-"+t2:""):"");if(!bc.includes(c)&&bc.length<20){bc.push(c);bc.sort();}drawC();};
 bindTagChips(box,"bt");
 $("#bfopen").onclick=()=>{boardFormOpen=true;$("#bpf").hidden=false;$("#bfopen").hidden=true;window.scrollTo({top:0,behavior:"smooth"});$("#bpf textarea").focus({preventScroll:true});};
 $("#bfclose").onclick=()=>{boardFormOpen=false;$("#bpf").hidden=true;$("#bfopen").hidden=false;};
 $("#bfopen").hidden=boardFormOpen;
-$("#bpf").onsubmit=e=>{e.preventDefault();if(!needLogin())return;const f=e.target,t=f.t.value.trim();if(!t)return;boardFormOpen=false;act(()=>apiPost("addPost",Object.assign({text:t,cands:bc,anon:f.anon.checked,tag:pickedTag(box,"bt")},authObj())),bc.length?"投稿しました。日程調整を始めています":"投稿しました");};
+let pimg="";
+$("#bimg").onchange=async ev=>{const fl=ev.target.files[0];pimg="";$("#bimgp").hidden=true;$("#bimgn").textContent="";if(!fl)return;
+try{let q=0.8,d=640;let u=await readImageResized(fl,d,q);while(u.length>45000&&(q>0.4||d>240)){if(q>0.4)q-=0.1;else d-=100;u=await readImageResized(fl,d,q);}
+if(u.length>45000)throw new Error("big");pimg=u;$("#bimgp").src=u;$("#bimgp").hidden=false;$("#bimgn").textContent="圧縮して添付します";}catch(e){status("画像を読み込めませんでした",true);ev.target.value="";}};
+loadPostImages(box);
+$("#bpf").onsubmit=e=>{e.preventDefault();if(!needLogin())return;const f=e.target,t=f.t.value.trim();if(!t)return;boardFormOpen=false;act(()=>apiPost("addPost",Object.assign({text:t,cands:bc,anon:f.anon.checked,image:pimg,tag:pickedTag(box,"bt")},authObj())),bc.length?"投稿しました。日程調整を始めています":"投稿しました");};
+box.querySelectorAll(".pcard").forEach(c=>c.onclick=ev=>{if(ev.target.closest("button,a,form,input"))return;showPostDetail(c.dataset.pid);});
 box.querySelectorAll(".rx").forEach(b=>b.onclick=()=>{if(!needLogin())return;reactNow(b.dataset.id,b.dataset.e);});
 box.querySelectorAll(".bdel").forEach(b=>b.onclick=()=>{if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="もう一度押すと削除";return;}act(()=>apiPost("deletePost",Object.assign({id:b.dataset.id},authObj())),"削除しました");});
 box.querySelectorAll(".bstart").forEach(b=>b.onclick=()=>{const p=board.find(x=>x.id===b.dataset.id);if(p)showPollCreatePopup(p);});
 box.querySelectorAll(".bpoll").forEach(b=>b.onclick=()=>{const p=board.find(x=>x.id===b.dataset.id);if(p)showPollPopup(p);});}
-const VM={o:"○",t:"△",x:"×"},VC={o:"#5fd38d",t:"#f6c453",x:"#f56a7a"};
+const VM={o:"○",t:"△",x:"×"},VC={o:"var(--vo)",t:"var(--vt)",x:"var(--vx)"};
 const vmh=k=>VM[k]?'<span style="color:'+VC[k]+';font-weight:700">'+VM[k]+'</span>':"-";
 function fmtCand(c){const d=new Date(c.slice(0,10)+"T00:00:00");return(d.getMonth()+1)+"/"+d.getDate()+"("+"日月火水木金土"[d.getDay()]+")"+(c.length>10?" "+c.slice(11):"");}
 function showPollCreatePopup(p){const ovl=document.createElement("div");ovl.className="ovl";let cands=[];
@@ -644,21 +718,25 @@ const cnt=p.cands.map((c,i)=>({o:vs.filter(v=>v.a[i]==="o").length,t:vs.filter(v
 const best=Math.max(...cnt.map(c=>c.o*2+c.t),0);
 const head='<tr><th></th>'+p.cands.map(c=>'<th style="font-size:.72rem;white-space:nowrap;padding:4px'+(p.fin===c?';color:var(--good)':'')+'">'+esc(fmtCand(c))+(p.fin===c?'<br>✅':'')+'</th>').join("")+'</tr>';
 const rows=vs.filter(v=>v.m!==me).map(v=>'<tr><td style="white-space:nowrap;font-size:.8rem;padding:4px">'+esc(v.m)+'</td>'+p.cands.map((c,i)=>'<td style="text-align:center">'+vmh(v.a[i])+'</td>').join("")+'</tr>').join("");
-const mineRow=me&&open?'<tr><td style="font-size:.8rem;padding:4px;color:var(--acc)">あなた</td>'+p.cands.map((c,i)=>'<td style="text-align:center"><button type="button" class="vbtn" data-i="'+i+'" style="font:inherit;font-size:1.05rem;width:2.2em;height:2.2em;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700;color:'+VC[my[i]]+';border-color:'+VC[my[i]]+'">'+VM[my[i]]+'</button></td>').join("")+'</tr>':(me&&mine.length?'<tr><td style="font-size:.8rem;padding:4px;color:var(--acc)">あなた</td>'+p.cands.map((c,i)=>'<td style="text-align:center">'+vmh(mine[i])+'</td>').join("")+'</tr>':'');
+const mineRow=me&&open?'<tr><td style="font-size:.8rem;padding:4px;color:var(--acc)">あなた</td>'+p.cands.map((c,i)=>'<td style="text-align:center"><button type="button" class="vbtn" data-i="'+i+'" style="font:inherit;font-size:1.05rem;width:2.2em;height:2.2em;border-radius:8px;border:1px solid var(--line);background:color-mix(in srgb,'+VC[my[i]]+' 14%,var(--bg));cursor:pointer;font-weight:700;color:'+VC[my[i]]+';border-color:'+VC[my[i]]+'">'+VM[my[i]]+'</button></td>').join("")+'</tr>':(me&&mine.length?'<tr><td style="font-size:.8rem;padding:4px;color:var(--acc)">あなた</td>'+p.cands.map((c,i)=>'<td style="text-align:center">'+vmh(mine[i])+'</td>').join("")+'</tr>':'');
 const sum='<tr><td style="font-size:.72rem;padding:4px;color:var(--mute)">○ / △</td>'+cnt.map(c=>'<td style="text-align:center;font-size:.8rem;font-weight:700'+((c.o*2+c.t)===best&&best>0?';color:var(--rise)':'')+'">'+c.o+' / '+c.t+'</td>').join("")+'</tr>';
 const fin=canMng&&open?'<tr><td></td>'+p.cands.map((c,i)=>'<td style="text-align:center"><button type="button" class="btn sub pfin" data-i="'+i+'" style="padding:3px 6px;font-size:.7rem">確定</button></td>').join("")+'</tr>':'';
 ovl.innerHTML='<div class="pop" role="dialog" aria-label="日程調整" style="max-width:520px;max-height:90vh;overflow-y:auto"><h3>日程調整</h3><p style="color:var(--ink);margin:0 0 6px;font-size:.9rem;white-space:pre-wrap;word-break:break-word">'+linkify(p.text)+'</p><p style="color:var(--mute);margin:0 0 8px;font-size:.78rem">投稿: '+esc(anonName(p.by))+(p.status==="done"?' ・ 確定済み(カレンダーに追加されました)':' ・ <span style="color:#5fd38d">○=行ける</span> <span style="color:#f6c453">△=微妙</span> <span style="color:#f56a7a">×=無理</span>')+'</p><div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%">'+head+mineRow+rows+sum+fin+'</table></div>'+(me&&open?'<button class="btn" id="psave" style="margin-top:12px;width:100%">回答を保存する</button>':(!me&&open?'<p class="empty" style="font-size:.85rem">回答するにはログインしてください。</p>':''))+(canMng&&open?'<button class="btn sub danger" id="pcancel" style="margin-top:8px;width:100%">日程調整をやめる(回答は消えます)</button>':'')+'<button class="btn sub pclose" style="margin-top:8px;width:100%">閉じる</button></div>';
 document.body.appendChild(ovl);const close=()=>ovl.remove();ovl.querySelector(".pclose").onclick=close;ovl.onclick=e=>{if(e.target===ovl)close();};
-const order=["o","t","x"];ovl.querySelectorAll(".vbtn").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;my[i]=order[(order.indexOf(my[i])+1)%3];b.textContent=VM[my[i]];b.style.color=b.style.borderColor=VC[my[i]];});
+const order=["o","t","x"];ovl.querySelectorAll(".vbtn").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;my[i]=order[(order.indexOf(my[i])+1)%3];b.textContent=VM[my[i]];b.style.color=b.style.borderColor=VC[my[i]];b.style.background='color-mix(in srgb,'+VC[my[i]]+' 14%,var(--bg))';});
 if(ovl.querySelector("#psave"))ovl.querySelector("#psave").onclick=()=>act(()=>apiPost("votePost",Object.assign({id:p.id,answers:my},authObj())),"回答を保存しました",close);
 ovl.querySelectorAll(".pfin").forEach(b=>b.onclick=()=>{if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="本当に?";return;}act(()=>apiPost("finalizePost",Object.assign({id:p.id,index:+b.dataset.i},authObj())),"日程を確定し、カレンダーに追加しました",close);});
 if(ovl.querySelector("#pcancel"))ovl.querySelector("#pcancel").onclick=e=>{if(e.target.dataset.c!=="1"){e.target.dataset.c="1";e.target.textContent="本当にやめますか？もう一度押すと中止します";return;}act(()=>apiPost("cancelPoll",Object.assign({id:p.id},authObj())),"日程調整をやめました",close);};}
 // ---- 予定を個人のカレンダーに追加(Googleカレンダー / .icsファイル) ----
+const evLast=e=>e.end||e.date,evOn=(e,d)=>e.date<=d&&d<=evLast(e);
+function addDayStr(k,n){const [Y,M,D]=k.split("-").map(Number),d=new Date(Date.UTC(Y,M-1,D+n));return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0");}
+const mdStr=k=>k.slice(5).replace("-","/");
 function tmv(f){const a=f.tm.value,b=f.te.value;return a?(b&&b>a?a+"-"+b:a):"";}
 function evTimes(e){const [Y,M,D]=e.date.split("-").map(Number);const m=/^(\d{1,2}):(\d{2})/.exec(e.time||""),m2=/-(\d{1,2}):(\d{2})/.exec(e.time||"");
 const pad=n=>String(n).padStart(2,"0"),d8=d=>d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate());
-if(!m){const s=new Date(Date.UTC(Y,M-1,D)),en=new Date(Date.UTC(Y,M-1,D+1));return{allDay:true,s:d8(s),e:d8(en)};}
-const t8=d=>d8(d)+"T"+pad(d.getUTCHours())+pad(d.getUTCMinutes())+"00Z",s=new Date(Date.UTC(Y,M-1,D,+m[1]-9,+m[2])),en=m2?new Date(Date.UTC(Y,M-1,D,+m2[1]-9,+m2[2])):new Date(s.getTime()+2*3600*1000);if(en<=s)en=new Date(s.getTime()+2*3600*1000);
+const [Y2,M2,D2]=(e.end||e.date).split("-").map(Number);
+if(!m){const s=new Date(Date.UTC(Y,M-1,D)),en=new Date(Date.UTC(Y2,M2-1,D2+1));return{allDay:true,s:d8(s),e:d8(en)};}
+const t8=d=>d8(d)+"T"+pad(d.getUTCHours())+pad(d.getUTCMinutes())+"00Z",s=new Date(Date.UTC(Y,M-1,D,+m[1]-9,+m[2])),en=m2?new Date(Date.UTC(Y2,M2-1,D2,+m2[1]-9,+m2[2])):(e.end?new Date(Date.UTC(Y2,M2-1,D2,+m[1]-9+2,+m[2])):new Date(s.getTime()+2*3600*1000));if(en<=s)en=new Date(s.getTime()+2*3600*1000);
 return{allDay:false,s:t8(s),e:t8(en)};}
 function evDetail(e){return[e.game?"遊ぶゲーム: "+e.game:"",(e.mem&&e.mem.length)?"参加: "+e.mem.join("、"):"","NAZOCLA Portal の予定"].filter(Boolean).join("\n");}
 function evGoogleUrl(e){const t=evTimes(e);return"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(e.title)+"&dates="+t.s+"/"+t.e+(t.allDay?"":"&ctz=Asia%2FTokyo")+"&details="+encodeURIComponent(evDetail(e))+"&location="+encodeURIComponent(e.place||"");}
@@ -682,25 +760,28 @@ document.body.appendChild(ovl);const close=()=>ovl.remove();ovl.querySelector(".
 ovl.querySelector("#calics").onclick=ev=>{ev.preventDefault();try{downloadIcs(evIcs(e),"nazocla-"+e.date+".ics");status("カレンダーに追加する画面が開かない場合は、Googleカレンダーをお使いください");}catch(x){status("ファイルを作れませんでした",true);}};}
 function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function evCard(e,me){const mine=me&&(e.by===me||isAdmin());
-return'<div class="card" style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div style="min-width:0"><b>'+(e.time?esc(e.time)+' ':'')+esc(e.title)+'</b>'+tagBadge(e.tag)+(e.game?'<p style="margin:2px 0">🎲 '+esc(e.game)+'</p>':'')+(e.place?'<p style="margin:2px 0">📍 '+esc(e.place)+'</p>':'')+(e.mem&&e.mem.length?'<p style="margin:2px 0">👥 '+e.mem.map(esc).join("、")+'</p>':'')+'<p style="margin:2px 0;font-size:.78rem">登録: '+esc(e.by)+'</p><button type="button" class="evcal" data-row="'+e.row+'" style="margin-top:6px;background:none;border:0;padding:4px 0;color:var(--acc2);font:inherit;font-size:.8rem;cursor:pointer">📲 カレンダーに追加</button></div>'+(mine?'<button type="button" class="btn sub evedit" data-row="'+e.row+'" style="flex-shrink:0;padding:6px 10px;font-size:.78rem">編集</button>':'')+'</div></div>';}
+return'<div class="card" style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div style="min-width:0"><b>'+(e.time?esc(e.time)+' ':'')+esc(e.title)+'</b>'+tagBadge(e.tag)+(e.end?'<p style="margin:2px 0">📅 '+esc(mdStr(e.date))+' 〜 '+esc(mdStr(e.end))+'</p>':'')+(e.game?'<p style="margin:2px 0">🎲 '+esc(e.game)+'</p>':'')+(e.place?'<p style="margin:2px 0">📍 '+esc(e.place)+'</p>':'')+(e.mem&&e.mem.length?'<p style="margin:2px 0">👥 '+e.mem.map(esc).join("、")+'</p>':'')+'<p style="margin:2px 0;font-size:.78rem">登録: '+esc(e.by)+'</p><button type="button" class="evcal" data-row="'+e.row+'" style="margin-top:6px;background:none;border:0;padding:4px 0;color:var(--acc2);font:inherit;font-size:.8rem;cursor:pointer">📲 カレンダーに追加</button></div>'+(mine?'<button type="button" class="btn sub evedit" data-row="'+e.row+'" style="flex-shrink:0;padding:6px 10px;font-size:.78rem">編集</button>':'')+'</div></div>';}
 function renderCal(box){const me=curMemberName(),today=ymd(new Date());
 if(!calMonth){const t=new Date();calMonth=new Date(t.getFullYear(),t.getMonth(),1);}
 if(!calSel)calSel=today;
+const mine=me&&calMine,evs=mine?events.filter(e=>e.by===me||(e.mem||[]).includes(me)):events;
 const y=calMonth.getFullYear(),mo=calMonth.getMonth(),first=new Date(y,mo,1).getDay(),dim=new Date(y,mo+1,0).getDate();
-const cnt={},dtag={};events.forEach(e=>{cnt[e.date]=(cnt[e.date]||0)+1;dtag[e.date]=(e.date in dtag&&dtag[e.date]!==e.tag)?"":e.tag;});
+const evd={};evs.slice().sort((a,b)=>String(a.time).localeCompare(String(b.time))).forEach(e=>{for(let k=e.date,i=0;k<=evLast(e)&&i<62;k=addDayStr(k,1),i++)(evd[k]=evd[k]||[]).push(e);});
+const dotsHTML=list=>{if(!list)return'';const MAX=4,over=list.length>MAX,show=over?list.slice(0,MAX-1):list;return'<span class="dots">'+show.map(e=>'<i style="background:'+(TAG_COL[e.tag]||"#a0aec0")+'"></i>').join("")+(over?'<b>+'+(list.length-(MAX-1))+'</b>':'')+'</span>';};
 let cells="";for(let i=0;i<first;i++)cells+='<span class="cd empty"></span>';
 for(let d=1;d<=dim;d++){const k=y+"-"+String(mo+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),dow=(first+d-1)%7;
-cells+='<button type="button" class="cd'+(k===today?" today":"")+(k===calSel?" sel":"")+(dow===0?" sun":dow===6?" sat":"")+'" data-d="'+k+'"><span>'+d+'</span>'+(cnt[k]?'<i class="dot"'+(dtag[k]&&TAG_COL[dtag[k]]?' style="background:'+TAG_COL[dtag[k]]+'"':'')+'>'+(cnt[k]>1?cnt[k]:"")+'</i>':'')+'</button>';}
-const dayEv=events.filter(e=>e.date===calSel).sort((a,b)=>a.time.localeCompare(b.time));
-const up=events.filter(e=>e.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,5);
+cells+='<button type="button" class="cd'+(k===today?" today":"")+(k===calSel?" sel":"")+(dow===0?" sun":dow===6?" sat":"")+'" data-d="'+k+'"><span>'+d+'</span>'+dotsHTML(evd[k])+'</button>';}
+const dayEv=evs.filter(e=>evOn(e,calSel)).sort((a,b)=>a.time.localeCompare(b.time));
+const up=evs.filter(e=>evLast(e)>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,5);
 const wd="日月火水木金土"[new Date(calSel+"T00:00:00").getDay()];
-box.innerHTML='<div class="calhead"><button type="button" class="btn sub" id="cprev" aria-label="前の月">‹</button><b>'+y+'年'+(mo+1)+'月</b><button type="button" class="btn sub" id="cnext" aria-label="次の月">›</button></div><div class="calgrid"><span class="cw sun">日</span><span class="cw">月</span><span class="cw">火</span><span class="cw">水</span><span class="cw">木</span><span class="cw">金</span><span class="cw sat">土</span>'+cells+'</div>'
+box.innerHTML=(me?'<div class="calflt" role="group" aria-label="表示する予定"><button type="button" class="chip'+(mine?'':' on')+'" data-f="all">すべての予定</button><button type="button" class="chip'+(mine?' on':'')+'" data-f="mine">自分の予定のみ</button></div>':'')+'<div class="calhead"><button type="button" class="btn sub" id="cprev" aria-label="前の月">‹</button><b>'+y+'年'+(mo+1)+'月</b><button type="button" class="btn sub" id="cnext" aria-label="次の月">›</button></div><div class="calgrid"><span class="cw sun">日</span><span class="cw">月</span><span class="cw">火</span><span class="cw">水</span><span class="cw">木</span><span class="cw">金</span><span class="cw sat">土</span>'+cells+'</div>'
 +'<div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px"><h2 style="margin:0">'+esc(calSel.replace(/-/g,"/"))+'('+wd+')の予定</h2><button type="button" class="btn" id="evadd" style="padding:6px 12px;font-size:.85rem">＋ 追加</button></div>'
 +(dayEv.length?dayEv.map(e=>evCard(e,me)).join(""):'<p class="empty" style="padding:8px 0">この日の予定はありません。</p>')
-+'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>これからの予定</h2><button type="button" class="btn sub" id="evbulk" style="padding:6px 10px;font-size:.78rem;white-space:nowrap">📲 まとめて追加</button></div>'+(up.length?up.map(e=>'<div class="card clk upev" data-d="'+e.date+'" style="margin-bottom:6px;padding:10px 14px"><b>'+esc(e.date.slice(5).replace("-","/"))+' '+(e.time?esc(e.time)+' ':'')+esc(e.title)+'</b>'+tagBadge(e.tag)+(e.place?'<p style="margin:2px 0;font-size:.8rem">📍 '+esc(e.place)+'</p>':'')+'</div>').join(""):'<p class="empty" style="padding:8px 0">今後の予定はまだありません。</p>');
++'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>これからの予定</h2><button type="button" class="btn sub" id="evbulk" style="padding:6px 10px;font-size:.78rem;white-space:nowrap">📲 まとめて追加</button></div>'+(up.length?up.map(e=>'<div class="card clk upev" data-d="'+e.date+'" style="margin-bottom:6px;padding:10px 14px"><b>'+esc(mdStr(e.date)+(e.end?"〜"+mdStr(e.end):""))+' '+(e.time?esc(e.time)+' ':'')+esc(e.title)+'</b>'+tagBadge(e.tag)+(e.place?'<p style="margin:2px 0;font-size:.8rem">📍 '+esc(e.place)+'</p>':'')+'</div>').join(""):'<p class="empty" style="padding:8px 0">今後の予定はまだありません。</p>');
 const go=n=>{calMonth=new Date(y,mo+n,1);calAnim=n>0?"anext":"aprev";renderCal(box);};
 if(calAnim){box.querySelectorAll(".calgrid,.calhead b").forEach(x=>x.classList.add(calAnim));calAnim="";}
 $("#evbulk").onclick=showCalBulkPopup;
+box.querySelectorAll(".calflt .chip").forEach(b=>b.onclick=()=>{calMine=b.dataset.f==="mine";try{localStorage.setItem("cal_mine",calMine?"1":"0");}catch(e){}renderCal(box);});
 $("#cprev").onclick=()=>go(-1);$("#cnext").onclick=()=>go(1);
 {const g=box.querySelector(".calgrid");let sx=0,sy=0,ok=false;
 g.style.touchAction="pan-y";
@@ -716,8 +797,8 @@ function bindTagChips(root,id){const cs=root.querySelectorAll("#"+id+" .chip");c
 function pickedTag(root,id){const c=root.querySelector("#"+id+" .chip.on");return c?c.dataset.t:"";}
 function showEventPopup(ev){const isNew=!ev,ovl=document.createElement("div");ovl.className="ovl";
 const sel=(ev&&ev.mem)||[];
-const gopts='<option value="">(なし)</option>'+games.map(g=>'<option value="'+esc(g)+'"'+(ev&&ev.game===g?" selected":"")+'>'+esc(g)+'</option>').join("");
-ovl.innerHTML='<div class="pop" role="dialog" aria-label="'+(isNew?"予定を追加":"予定を編集")+'"><h3>'+(isNew?"予定を追加":"予定を編集")+'</h3><form id="evf"><label>日付<input type="date" name="d" value="'+esc(ev?ev.date:calSel)+'" required></label><label>タイトル<input name="t" maxlength="60" value="'+esc(ev?ev.title:"")+'" placeholder="例: ボドゲ会" required></label><label>開始時間(任意)<input type="time" name="tm" value="'+esc(ev?ev.time.slice(0,5):"")+'"></label><label>終了時間(任意)<input type="time" name="te" value="'+esc(ev&&ev.time.length>6?ev.time.slice(6,11):"")+'"></label><label>場所・メモ(任意)<input name="pl" maxlength="100" value="'+esc(ev?ev.place:"")+'"></label><label>遊ぶゲーム(任意)<select name="g">'+gopts+'</select></label><div><span style="font-size:.85rem">参加メンバー(任意・複数選べます)</span><div id="evm" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+(members.map(m=>'<span class="chip'+(sel.includes(m.name)?' on':'')+'" data-n="'+esc(m.name)+'" role="button" tabindex="0" aria-pressed="'+sel.includes(m.name)+'">'+esc(m.name)+'</span>').join("")||'<span class="empty" style="padding:0">メンバーがいません</span>')+'</div></div><div><span style="font-size:.85rem">タグ(任意・1つ選べます)</span><div id="evt" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+EV_TAGS.map(t=>'<span class="chip tagc'+(ev&&ev.tag===t?' on':'')+'" style="'+tagVar(t)+'" data-t="'+esc(t)+'" role="button" tabindex="0" aria-pressed="'+!!(ev&&ev.tag===t)+'">'+esc(t)+'</span>').join("")+'</div></div><button class="btn" type="submit">'+(isNew?"追加する":"保存する")+'</button>'+(isNew?'':'<button type="button" class="btn sub danger" id="evdel" style="margin-top:8px;width:100%">この予定を削除する</button>')+'<button type="button" class="btn sub pclose" style="margin-top:8px;width:100%">キャンセル</button></form></div>';
+const evGame=(ev&&ev.game)||""; // 入力欄は廃止。既存の値は編集しても消えないように保持する
+ovl.innerHTML='<div class="pop" role="dialog" aria-label="'+(isNew?"予定を追加":"予定を編集")+'"><h3>'+(isNew?"予定を追加":"予定を編集")+'</h3><form id="evf"><label>日付<input type="date" name="d" value="'+esc(ev?ev.date:calSel)+'" required></label><label>終了日(任意・日をまたぐ予定のとき)<input type="date" name="de" value="'+esc(ev&&ev.end?ev.end:"")+'"></label><label>タイトル<input name="t" maxlength="60" value="'+esc(ev?ev.title:"")+'" placeholder="例: ボドゲ会" required></label><label>開始時間(任意)<input type="time" name="tm" value="'+esc(ev?ev.time.slice(0,5):"")+'"></label><label>終了時間(任意)<input type="time" name="te" value="'+esc(ev&&ev.time.length>6?ev.time.slice(6,11):"")+'"></label><label>場所・メモ(任意)<input name="pl" maxlength="100" value="'+esc(ev?ev.place:"")+'"></label><div><span style="font-size:.85rem">参加メンバー(任意・複数選べます)</span><div id="evm" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+(members.map(m=>'<span class="chip'+(sel.includes(m.name)?' on':'')+'" data-n="'+esc(m.name)+'" role="button" tabindex="0" aria-pressed="'+sel.includes(m.name)+'">'+esc(m.name)+'</span>').join("")||'<span class="empty" style="padding:0">メンバーがいません</span>')+'</div></div><div><span style="font-size:.85rem">タグ(任意・1つ選べます)</span><div id="evt" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+EV_TAGS.map(t=>'<span class="chip tagc'+(ev&&ev.tag===t?' on':'')+'" style="'+tagVar(t)+'" data-t="'+esc(t)+'" role="button" tabindex="0" aria-pressed="'+!!(ev&&ev.tag===t)+'">'+esc(t)+'</span>').join("")+'</div></div><button class="btn" type="submit">'+(isNew?"追加する":"保存する")+'</button>'+(isNew?'':'<button type="button" class="btn sub danger" id="evdel" style="margin-top:8px;width:100%">この予定を削除する</button>')+'<button type="button" class="btn sub pclose" style="margin-top:8px;width:100%">キャンセル</button></form></div>';
 document.body.appendChild(ovl);const close=()=>ovl.remove();
 ovl.querySelector(".pclose").onclick=close;ovl.onclick=e=>{if(e.target===ovl)close();};
 ovl.querySelectorAll("#evt .chip").forEach(c=>{const t=()=>{const was=c.classList.contains("on");ovl.querySelectorAll("#evt .chip").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-pressed","false");});if(!was){c.classList.add("on");c.setAttribute("aria-pressed","true");}};c.onclick=t;c.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();t();}};});
@@ -725,18 +806,17 @@ ovl.querySelectorAll("#evm .chip").forEach(c=>{const t=()=>{c.classList.toggle("
 const run=async(fn,msg)=>{if(busy)return;busy=true;status("保存しています…");lockUI("保存しています…");
 try{await fn();busy=false;unlockUI();close();await loadAll();doneMsg(msg);}catch(e){busy=false;unlockUI();if(e&&e.code==="stale"||e&&e.code==="not_found"){close();await loadAll();status("予定が更新されていたため、最新の状態に切り替えました。もう一度操作してください",true);}else fail(e);}};
 ovl.querySelector("#evf").onsubmit=e=>{e.preventDefault();const f=e.target,d=f.d.value,t=f.t.value.trim();if(!d||!t)return;calSel=d;const mm=[...ovl.querySelectorAll("#evm .chip.on")].map(x=>x.dataset.n).join(","),tg=(ovl.querySelector("#evt .chip.on")||{dataset:{}}).dataset.t||"";
-if(isNew)run(()=>appendRow("events",[d,t,tmv(f),f.pl.value.trim(),"",f.g.value,mm,tg]),"予定を追加しました");
-else run(()=>apiPost("editEvent",Object.assign({row:ev.row,date0:ev.date,title0:ev.title,date:d,title:t,time:tmv(f),place:f.pl.value.trim(),game:f.g.value,members:mm,tag:tg},authObj())),"予定を保存しました");};
+if(isNew)run(()=>appendRow("events",[d,t,tmv(f),f.pl.value.trim(),"",evGame,mm,tg,(f.de.value>d?f.de.value:"")]),"予定を追加しました");
+else run(()=>apiPost("editEvent",Object.assign({row:ev.row,date0:ev.date,title0:ev.title,date:d,title:t,time:tmv(f),place:f.pl.value.trim(),game:evGame,members:mm,tag:tg,end:(f.de.value>d?f.de.value:"")},authObj())),"予定を保存しました");};
 if(!isNew){let c=false;ovl.querySelector("#evdel").onclick=e=>{if(!c){c=true;e.target.textContent="本当に削除しますか？もう一度押すと削除します";return;}
 run(()=>apiPost("deleteEvent",Object.assign({row:ev.row,date0:ev.date,title0:ev.title},authObj())),"予定を削除しました");};}}
 // ---- 通知の種類ごとのオン/オフ(利用者ごと) ----
-const NOTIF_DEF=[["post","新しい投稿","掲示板に新しい投稿があったとき"],["final","日程の確定","日程調整が確定して、予定に追加されたとき"],["react","リアクション","自分の投稿にリアクションがついたとき"]];
-function renderNotifPrefs(){const box=$("#notifbody");if(!box)return;const cur=(SD&&Array.isArray(SD.notif))?SD.notif:["post","final","react"];
+const NOTIF_DEF=[["post","新しい投稿","掲示板に新しい投稿があったとき"],["final","日程の確定","日程調整が確定して、予定に追加されたとき"],["react","リアクション","自分の投稿にリアクションがついたとき"],["comment","返信","自分の投稿にコメントがついたとき"],["remind","予定のリマインド","参加する予定の前日の夜19時・当日の朝8時"]];
+function renderNotifPrefs(){const box=$("#notifbody");if(!box)return;const cur=(SD&&Array.isArray(SD.notif))?SD.notif:["post","final","react","comment","remind"];
 box.innerHTML='<div style="border-top:1px solid var(--line);margin:14px 0 10px"></div><div style="font-size:.85rem;font-weight:700;margin-bottom:2px">受け取る通知の種類</div><p style="margin:0 0 4px;color:var(--mute);font-size:.75rem;line-height:1.5">あなたの通知すべて(複数の端末も共通)に反映されます。</p>'+NOTIF_DEF.map(d=>'<div class="toggle-row" style="padding:8px 0"><span class="tlabel" style="color:var(--ink)"><b style="font-size:.88rem">'+d[1]+'</b><br><span style="color:var(--mute);font-size:.75rem">'+d[2]+'</span></span><label class="toggle"><input type="checkbox" data-k="'+d[0]+'"'+(cur.includes(d[0])?' checked':'')+'><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>').join("");
 box.querySelectorAll("input[data-k]").forEach(inp=>{inp.onchange=async()=>{const kinds=[...box.querySelectorAll("input[data-k]:checked")].map(x=>x.dataset.k);if(SD)SD.notif=kinds;
 try{await apiPost("pushPrefs",Object.assign({kinds:kinds,slim:true},authObj()));status("通知の設定を保存しました");}catch(e){status("通知の設定を保存できませんでした",true);}};});}
 // ---- 実績(アチーブメント) ----
-const ACH_KIRI=[1,10,50,100,200,300,500,1000];
 function achStats(me,owned){const today=new Date(),ds=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
 const mine=new Set(mineIds());
 const rx=board.reduce((n,p)=>n+Object.values(p.react||{}).filter(a=>Array.isArray(a)&&a.includes(me)).length,0);
@@ -745,23 +825,22 @@ const tg={};EV_TAGS.forEach(t=>{tg[t]=events.filter(e=>e.tag===t&&e.date<=ds&&(e
 const asc=board.slice().reverse(),own=new Set();asc.forEach((p,i)=>{if(p.by===me||mine.has(p.id))own.add(i+1);});
 return{owned:owned.length,made:made,rx:rx,tg:tg,kiri:own};}
 function renderAch(me,owned){const box=$("#achcard");if(!box)return;const s=achStats(me,owned);
-const G=[
-{g:"ボドゲ保有数",soon:false,list:[[1,"🎲","はじめの一個"],[5,"📦","コレクター"],[10,"🗄️","ボドゲ棚"],[20,"🏠","ボドゲ部屋"],[30,"🏰","ボドゲ城"],[50,"📚","ボドゲ図書館"]],cur:s.owned,cd:v=>v+"個持っている",dt:(v,c)=>"「持っているゲーム」に"+v+"個以上のゲームを登録する。\n現在: "+c+"個"},
-{g:"予定を立てた回数",soon:false,list:[[1,"📅","幹事デビュー"],[3,"📝","よく誘う人"],[5,"🗓️","企画の人"],[10,"🎪","名幹事"],[20,"👑","幹事の王"],[50,"🌟","伝説の幹事"]],cur:s.made,cd:v=>v+"回予定を立てた",dt:(v,c)=>"予定表で、あなたが登録者になっている予定が"+v+"件以上になる。日程調整の確定で追加された予定も数えます。\n現在: "+c+"件"},
-{g:"掲示板にリアクション",soon:false,list:[[1,"🙋","はじめての参加したい！"],[10,"👍","ノリがいい"],[30,"🔥","盛り上げ役"],[50,"🎉","お祭り男"],[100,"💯","リアクション職人"],[300,"🚀","やりたい！の化身"]],cur:s.rx,cd:v=>v+"回リアクションした",dt:(v,c)=>"掲示板の投稿に押している「やりたい！」が"+v+"個以上になる。取り消すと減ります。\n現在: "+c+"個"},
-{g:"謎解き公演(タグの予定に参加)",soon:false,list:[[1,"🧩","謎解きデビュー"],[3,"🔍","謎解き常連"],[5,"🕵️","名探偵"],[10,"🗝️","謎解きマスター"],[20,"🏆","謎解きの神"]],cur:s.tg["謎解き公演"],cd:v=>"「謎解き公演」の予定に"+v+"回参加",dt:(v,c)=>"「謎解き公演」のタグが付いた予定のうち、日付が過ぎていて、参加メンバーに自分が入っているものが"+v+"件以上になる。\n現在: "+c+"件"},
-{g:"持ち帰り謎(タグの予定に参加)",soon:false,list:[[1,"🎁","持ち帰りデビュー"],[3,"📦","おうち謎解き"],[5,"🧳","持ち帰り常連"],[10,"🏠","おうち探偵"],[20,"🛋️","持ち帰りマスター"]],cur:s.tg["持ち帰り謎"],cd:v=>"「持ち帰り謎」の予定に"+v+"回参加",dt:(v,c)=>"「持ち帰り謎」のタグが付いた予定のうち、日付が過ぎていて、参加メンバーに自分が入っているものが"+v+"件以上になる。\n現在: "+c+"件"},
-{g:"ボードゲーム(タグの予定に参加)",soon:false,list:[[1,"🎲","卓デビュー"],[3,"🃏","ボドゲ常連"],[5,"♟️","戦略家"],[10,"🎯","ボドゲ番長"],[20,"👑","ボドゲ王"]],cur:s.tg["ボードゲーム"],cd:v=>"「ボードゲーム」の予定に"+v+"回参加",dt:(v,c)=>"「ボードゲーム」のタグが付いた予定のうち、日付が過ぎていて、参加メンバーに自分が入っているものが"+v+"件以上になる。\n現在: "+c+"件"},
-{g:"マダミス(タグの予定に参加)",soon:false,list:[[1,"🎭","マダミスデビュー"],[3,"🔪","容疑者の一人"],[5,"🕯️","推理の達人"],[10,"🎬","名役者"],[20,"🏅","マダミス名優"]],cur:s.tg["マダミス"],cd:v=>"「マダミス」の予定に"+v+"回参加",dt:(v,c)=>"「マダミス」のタグが付いた予定のうち、日付が過ぎていて、参加メンバーに自分が入っているものが"+v+"件以上になる。\n現在: "+c+"件"},
-{g:"旅行(タグの予定に参加)",soon:false,list:[[1,"✈️","旅デビュー"],[3,"🚃","旅の仲間"],[5,"🗺️","旅慣れ"],[10,"🏝️","旅の達人"],[20,"🌏","世界を旅する人"]],cur:s.tg["旅行"],cd:v=>"「旅行」の予定に"+v+"回参加",dt:(v,c)=>"「旅行」のタグが付いた予定のうち、日付が過ぎていて、参加メンバーに自分が入っているものが"+v+"件以上になる。\n現在: "+c+"件"}];
-const K={1:["✨","記念すべき最初の投稿"],10:["🔟","10番目の投稿"],50:["🎯","50番目の投稿"],100:["💎","100番目の投稿"],200:["🥇","200番目の投稿"],300:["🌈","300番目の投稿"],500:["🪐","500番目の投稿"],1000:["👑","1000番目の投稿"]};
+const KINDS={owned:s.owned,made:s.made,rx:s.rx};
+const DEF={owned:["{n}個持っている","「持っているゲーム」に{n}個以上のゲームを登録する。\n現在: {c}個"],made:["{n}回予定を立てた","予定表で、あなたが登録者になっている予定が{n}件以上になる。日程調整の確定で追加された予定も数えます。\n現在: {c}件"],rx:["{n}回リアクションした","掲示板の投稿に押している「参加したい！」が{n}個以上になる。取り消すと減ります。\n現在: {c}個"],tag:["「{t}」の予定に{n}回参加","「{t}」のタグが付いた予定のうち、日付が過ぎていて、参加メンバーに自分が入っているものが{n}件以上になる。\n現在: {c}件"],kiri:["{n}番目の投稿","掲示板全体で、あなたの投稿(匿名投稿も含む)が古い順に{n}番目になる。\n※古い投稿が削除されると番号が繰り上がるため、獲得が外れることがあります。"]};
+const rowsA=((SD&&SD.achievements)||[]).map(r=>({g:String(r[0]||"").trim(),k:String(r[1]||"").trim(),t:String(r[2]||"").trim(),n:Number(r[3]),ic:String(r[4]||"").trim(),nm:String(r[5]||"").trim(),cd:String(r[6]||""),dt:String(r[7]||"")})).filter(r=>r.g&&DEF[r.k]&&r.n>0&&r.nm);
+const G=[];rowsA.forEach(r=>{let c=G.find(x=>x.g===r.g);if(!c){c={g:r.g,list:[]};G.push(c);}c.list.push(r);});
 let got=0,all=0;
 const AD=[];
-const tile=(ok,ic,nm,cd,dt)=>{all++;if(ok)got++;AD.push({ok:ok,ic:ic,nm:nm,cd:cd,dt:dt});return'<div class="bdg'+(ok?'':' off')+'" data-i="'+(AD.length-1)+'" role="button" tabindex="0" aria-label="'+esc(nm)+'の獲得条件を見る"><div class="bdg-ic">'+(ok?ic:'🔒')+'</div><div class="bdg-nm">'+esc(nm)+'</div><div class="bdg-cd">'+esc(cd)+'</div></div>';};
-const body=G.map(c=>'<div class="bgrp">'+esc(c.g)+'</div><div class="bgrid">'+c.list.map(t=>tile(c.cur>=t[0],t[1],t[2],c.cd(t[0]),c.dt(t[0],c.cur))).join("")+'</div>').join("")
-+'<div class="bgrp">キリ番の投稿</div><div class="bgrid">'+ACH_KIRI.map(k=>tile(s.kiri.has(k),K[k][0],k===1?"最初の投稿":k+"番目",K[k][1],"掲示板全体で、あなたの投稿(匿名投稿も含む)が古い順に"+k+"番目になる。\n※古い投稿が削除されると番号が繰り上がるため、獲得が外れることがあります。")).join("")+'</div>';
+const tile=(ok,ic,nm,cd,dt,hid)=>{all++;if(ok)got++;if(hid){nm=cd=dt="？？？？";}AD.push({ok:ok,ic:ic,nm:nm,cd:cd,dt:dt});return'<div class="bdg'+(ok?'':' off')+'" data-i="'+(AD.length-1)+'" role="button" tabindex="0" aria-label="'+esc(nm)+'の獲得条件を見る"><div class="bdg-ic">'+(ok?ic:'🔒')+'</div><div class="bdg-nm">'+esc(nm)+'</div><div class="bdg-cd">'+esc(cd)+'</div></div>';};
+const fmt=(x,r,c)=>x.replace(/\{n\}/g,r.n).replace(/\{t\}/g,r.t).replace(/\{c\}/g,c);
+const body=G.length?G.map(c=>'<div class="bgrp">'+esc(c.g)+'</div><div class="bgrid">'+(()=>{let nx=false;return c.list.map(r=>{const cur=r.k==="kiri"?(s.kiri.has(r.n)?r.n:0):r.k==="tag"?(s.tg[r.t]||0):KINDS[r.k];const ok=cur>=r.n;let hid=false;if(!ok){if(nx)hid=true;else nx=true;}return tile(ok,r.ic||"🏅",r.nm,fmt(r.cd||DEF[r.k][0],r,cur),fmt(r.dt||DEF[r.k][1],r,cur),hid);}).join("");})()+'</div>').join(""):'<div style="color:var(--mute);font-size:.85rem;padding:10px 0">実績の一覧が未設定です(スプレッドシートの「achievements」シートを確認してください)。</div>';
 box.innerHTML='<div style="display:flex;align-items:baseline;justify-content:space-between"><div style="font-size:.95rem;font-weight:800">🏆 実績バッジ</div><div style="font-size:.8rem;color:var(--mute)">獲得 '+got+' / '+all+'</div></div>'+body;
 box.querySelectorAll(".bdg").forEach(el=>{const open=()=>showBadgePopup(AD[+el.dataset.i]);el.onclick=open;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}};});}
+function confirmLogout(){const ovl=document.createElement("div");ovl.className="ovl";
+ovl.innerHTML='<div class="pop" role="alertdialog" aria-label="ログアウトの確認" style="max-width:340px"><h3 style="margin:0 0 8px">ログアウトしますか?</h3><p style="margin:0 0 14px;color:var(--mute);font-size:.85rem;line-height:1.6">ログアウトすると、次に使うときにログインIDとパスワードの入力が必要です。</p><button type="button" class="btn" id="lgyes" style="width:100%;background:#d92d3a!important;color:#fff!important;border:0!important">ログアウトする</button><button type="button" class="btn sub" id="lgno" style="width:100%;margin-top:8px">キャンセル</button></div>';
+document.body.appendChild(ovl);const close=()=>ovl.remove();
+ovl.onclick=e=>{if(e.target===ovl)close();};ovl.querySelector("#lgno").onclick=close;
+ovl.querySelector("#lgyes").onclick=()=>{close();localStorage.removeItem("bg_user"),localStorage.removeItem("bg_ph"),localStorage.removeItem("bg_cache");render();};}
 function showSideModal(id,fill){const ovl=document.createElement("div");ovl.className="ovl";
 ovl.innerHTML='<div class="pop" role="dialog" style="max-height:88vh;overflow-y:auto"><div id="'+id+'"></div><button class="btn sub pclose" type="button" style="width:100%;margin-top:14px">閉じる</button></div>';
 document.body.appendChild(ovl);const close=()=>ovl.remove();ovl.querySelector(".pclose").onclick=close;ovl.onclick=e=>{if(e.target===ovl)close();};fill();}
@@ -813,44 +892,41 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 const ind=document.createElement("div");ind.setAttribute("aria-hidden","true");ind.style.cssText="position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translate(-50%,-60px);z-index:60;padding:6px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--ink);font-size:.8rem;opacity:0;pointer-events:none;transition:opacity .15s";document.body.appendChild(ind);
 let sy=0,pull=0,act=false,loading=false,armed=false;
 const hide=()=>{armed=false;ind.style.transition="transform .2s,opacity .2s";ind.style.opacity="0";ind.style.transform="translate(-50%,-60px)";};
-addEventListener("touchstart",e=>{act=false;pull=0;armed=false;if(loading||busy||e.touches.length!==1||window.scrollY>0||document.querySelector(".ovl"))return;sy=e.touches[0].clientY;act=true;ind.style.transition="none";},{passive:true});
+addEventListener("touchstart",e=>{act=false;pull=0;armed=false;if(loading||busy||e.touches.length!==1||window.scrollY>0||document.querySelector(".ovl")||(e.target.closest&&e.target.closest("#c3d-card,#c3d-ovl")))return;sy=e.touches[0].clientY;act=true;ind.style.transition="none";},{passive:true});
 addEventListener("touchmove",e=>{if(!act)return;const dy=e.touches[0].clientY-sy;if(dy<=0||window.scrollY>0){if(pull)hide();act=false;pull=0;return;}
 pull=Math.min(dy*.5,80);if(pull>=60&&!armed){armed=true;}else if(pull<60&&armed)armed=false;ind.textContent=pull>=60?"↻ 離すと更新":"↓ 引っ張って更新";ind.style.opacity=String(Math.min(pull/60,1));ind.style.transform="translate(-50%,"+(pull-40)+"px)";},{passive:true});
 addEventListener("touchend",async()=>{if(!act)return;act=false;
-if(pull>=60){loading=true;ind.textContent="更新中…";ind.style.transition="transform .2s";ind.style.transform="translate(-50%,10px)";
+if(pull>=60){loading=true;ind.style.transition="opacity .1s";ind.style.opacity="0";
 try{await loadAll(true);}catch(e){}
 loading=false;}
 pull=0;hide();},{passive:true});
 addEventListener("touchcancel",()=>{act=false;pull=0;hide();},{passive:true});})();
 function renderMy(){const sec=$("#my");const cu=curUser();
-if(!cu){sec.innerHTML='<div class="card"><form id="lg"><label>ユーザー名<input name="u" required autocomplete="username"></label><label>パスワード<input name="p" type="password" required autocomplete="current-password"></label><button class="btn" type="submit">ログイン</button></form></div><h2>初めての方</h2><div class="card"><form id="su"><label>ユーザー名<input name="u" required></label><label>パスワード<input name="p" type="password" required></label><button class="btn sub" type="submit">アカウントを作成する</button></form></div>';
+if(!cu){sec.innerHTML='<div class="card"><form id="lg"><label>ユーザー名<input name="u" required autocomplete="username"></label><label>パスワード<input name="p" type="password" required autocomplete="current-password"></label><button class="btn" type="submit">ログイン</button></form></div>';
 $("#lg").onsubmit=async ev=>{ev.preventDefault();if(busy)return;const f=ev.target,u=f.u.value.trim(),p=f.p.value;
 busy=true;status("ログインしています…");lockUI("ログインしています…");
 try{const ph=await sha256Hex(p);const r=await apiPost("login",{u:u,passHash:ph});localStorage.setItem("bg_user",u);localStorage.setItem("bg_ph",ph);localStorage.removeItem("bg_cache");busy=false;unlockUI();status("ログインしました");await loadAll(true);}
 catch(e){busy=false;unlockUI();if(e&&e.code==="invalid_login")status("ユーザー名またはパスワードが違います",true);else fail(e);}};
-$("#su").onsubmit=async ev=>{ev.preventDefault();if(busy)return;const f=ev.target,u=f.u.value.trim(),p=f.p.value;
-if(!u||!p){status("ユーザー名とパスワードを入力してください",true);return;}
-if(accounts.some(x=>x.u===u)){status("そのユーザー名はすでに使われています",true);return;}
-if(members.some(x=>x.name===u)){status("その名前はすでに表示名として使われています。別のユーザー名にしてください",true);return;}
-busy=true;status("作成しています…");lockUI("アカウントを作成しています…");try{const ph=await sha256Hex(p);await apiPost("signup",{u:u,passHash:ph});localStorage.setItem("bg_user",u);localStorage.setItem("bg_ph",ph);await loadSheet();busy=false;unlockUI();status("アカウントを作成しました");render();}catch(e){busy=false;unlockUI();if(e&&e.code==="user_exists"||e&&e.code==="name_exists")status("そのユーザー名はすでに使われています",true);else fail(e);}};
 return;}
 const acc=accounts.find(x=>x.u===cu);
-if(!acc){sec.innerHTML='<p class="empty">アカウント情報が見つかりません。</p><button class="btn sub danger" id="lo">ログアウト</button>';$("#lo").onclick=()=>{localStorage.removeItem("bg_user"),localStorage.removeItem("bg_ph"),localStorage.removeItem("bg_cache");render();};return;}
+if(!acc){sec.innerHTML='<p class="empty">アカウント情報が見つかりません。</p><button class="btn sub danger" id="lo">ログアウト</button>';$("#lo").onclick=confirmLogout;return;}
 const myName=acc.m,m=members.find(x=>x.name===myName)||{note:"",fav:"",priv:false,row:null};
 const owned=m.owned||[];
 if(!myEdit){
-sec.innerHTML='<div class="tools"><button class="btn sub danger" id="lo">ログアウト</button></div><div class="card"><div class="mcard" style="margin-bottom:10px">'+avatarHTML(myName,"ic lg")+'<div><b style="font-size:1.1rem">'+esc(myName)+'</b>'+(m.note?'<p style="margin:2px 0;color:var(--mute);font-size:.85rem">'+esc(m.note)+'</p>':'')+(m.fav?'<p style="margin:2px 0;color:var(--mute);font-size:.85rem">好きなゲーム: '+esc(m.fav)+'</p>':'')+''+(RATING?'<p style="margin:2px 0;color:var(--mute);font-size:.78rem">レートの公開設定: '+(m.priv?"すべて非公開":(m.hideG||[]).length?"一部のゲームは非公開":"公開")+'</p>':'')+'</div></div><div style="font-size:.85rem;font-weight:700;margin-bottom:6px">持っているゲーム</div><div class="pgrid">'+(owned.length?owned.map(g=>'<div class="pchip clk" data-game="'+esc(g)+'"><span class="pchip-ic view">'+gameIconHTML(g)+'</span><span class="pchip-nm">'+esc(g)+'</span></div>').join(''):'<span class="empty">まだ登録されていません</span>')+'</div></div><div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn sub" id="editProfile" style="flex:1;font-size:.82rem;padding:8px 6px;white-space:nowrap">プロフィールを編集</button><button class="btn sub" id="myshare" style="flex:1;font-size:.82rem;padding:8px 6px;white-space:nowrap">リンクをコピー</button></div><div class="card" style="padding:4px 14px"><button type="button" class="mrow" id="openAch"><span class="mrow-ic">🏆</span><span class="mrow-t"><b>実績</b><small>獲得したバッジを見る</small></span><span class="mrow-ch">›</span></button><button type="button" class="mrow" id="openNotif" style="border-top:1px solid var(--line)"><span class="mrow-ic">🔔</span><span class="mrow-t"><b>通知設定</b><small>通知のオン/オフ・受け取る種類</small></span><span class="mrow-ch">›</span></button></div>';
+sec.innerHTML='<div class="tools"><button class="btn sub danger" id="lo">ログアウト</button></div><div class="card"><div class="mcard" style="margin-bottom:10px">'+avatarHTML(myName,"ic lg")+'<div><b style="font-size:1.1rem">'+esc(myName)+'</b>'+(m.note?'<p style="margin:2px 0;color:var(--mute);font-size:.85rem">'+esc(m.note)+'</p>':'')+''+(RATING?'<p style="margin:2px 0;color:var(--mute);font-size:.78rem">レートの公開設定: '+(m.priv?"すべて非公開":(m.hideG||[]).length?"一部のゲームは非公開":"公開")+'</p>':'')+'</div></div><div style="font-size:.85rem;font-weight:700;margin-bottom:6px">持っているゲーム</div><div class="pgrid">'+(owned.length?owned.map(g=>'<div class="pchip clk" data-game="'+esc(g)+'"><span class="pchip-ic view">'+gameIconHTML(g)+'</span><span class="pchip-nm">'+esc(g)+'</span></div>').join(''):'<span class="empty">まだ登録されていません</span>')+'</div></div><div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn sub" id="editProfile" style="flex:1;font-size:.82rem;padding:8px 6px;white-space:nowrap">プロフィールを編集</button><button class="btn sub" id="myshare" style="flex:1;font-size:.82rem;padding:8px 6px;white-space:nowrap">リンクをコピー</button></div><div class="card" style="padding:4px 14px"><button type="button" class="mrow" id="openAch"><span class="mrow-ic">🏆</span><span class="mrow-t"><b>実績</b><small>獲得したバッジを見る</small></span><span class="mrow-ch">›</span></button><button type="button" class="mrow" id="openNotif" style="border-top:1px solid var(--line)"><span class="mrow-ic">🔔</span><span class="mrow-t"><b>通知設定</b><small>通知のオン/オフ・受け取る種類</small></span><span class="mrow-ch">›</span></button><button type="button" class="mrow" id="openAcct" style="border-top:1px solid var(--line)"><span class="mrow-ic">⚙️</span><span class="mrow-t"><b>アカウント設定</b><small>ログインID・パスワードの変更</small></span><span class="mrow-ch">›</span></button>'+(isAdmin()?'<button type="button" class="mrow" id="openNewAcct" style="border-top:1px solid var(--line)"><span class="mrow-ic">➕</span><span class="mrow-t"><b>アカウントを作成</b><small>管理者のみ・メンバーを追加する</small></span><span class="mrow-ch">›</span></button>':'')+'</div>';
 $("#openAch").onclick=()=>showSideModal("achcard",()=>renderAch(myName,owned));
+if($("#openNewAcct"))$("#openNewAcct").onclick=()=>showSideModal("newacct",()=>newAcctForm($("#newacct")));
+$("#openAcct").onclick=()=>showSideModal("acctcard",()=>acctCard($("#acctcard"),acc));
 $("#openNotif").onclick=()=>showSideModal("pushcard",()=>renderPushCard());
-$("#lo").onclick=()=>{localStorage.removeItem("bg_user"),localStorage.removeItem("bg_ph"),localStorage.removeItem("bg_cache");render();};
+$("#lo").onclick=confirmLogout;
 $("#editProfile").onclick=()=>{myEdit=true;renderMy();};
 $("#myshare").onclick=async ev=>{const url=shareProfileURL(myName);
 try{await navigator.clipboard.writeText(url);ev.target.textContent="コピーしました";setTimeout(()=>{ev.target.textContent="リンクをコピー";},1500);}
 catch(e){window.prompt("このURLをコピーしてください",url);}};
 sec.querySelectorAll(".pchip.clk").forEach(el=>el.onclick=()=>showGamePage(el.dataset.game));
 return;}
-sec.innerHTML='<div class="tools"><button class="btn sub danger" id="lo">ログアウト</button></div><div class="card mcard"><div class="icbtn">'+avatarHTML(myName,"ic lg")+(assetsC?'<input type="file" id="icf" accept="image/png,image/jpeg,image/gif,image/webp">':'')+'</div><div><b>'+esc(myName)+'</b><p style="font-size:.78rem">'+(assetsC?"アイコンをタップして変更":"")+'</p></div></div><form id="pf"><label>表示名<input name="dn" value="'+esc(myName)+'" required></label><label>ひとこと<input name="t" value="'+esc(m.note)+'"></label><label>好きなゲーム<input name="f" value="'+esc(m.fav)+'"></label>'+(RATING?'<div class="toggle-row"><span class="tlabel">自分のレートを非公開にする(他のメンバーには「非公開」とだけ表示されます)</span><label class="toggle"><input type="checkbox" name="priv"'+(m.priv?" checked":"")+'><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>':'')+''+(RATING?'<button type="button" class="btn sub" id="editRatePub" style="margin:0 0 4px">レートを公開するゲームを選ぶ</button>':"")+'<div>持っているゲーム<div class="pgrid">'+(owned.length?owned.map(g=>'<div class="pchip clk" data-game="'+esc(g)+'"><span class="pchip-ic view">'+gameIconHTML(g)+'</span><span class="pchip-nm">'+esc(g)+'</span></div>').join(''):'<span class="empty">まだ登録されていません</span>')+'</div><button type="button" class="btn sub" id="editOwned" style="margin-top:8px">持っているゲームを編集する</button></div><button class="btn" type="submit">保存する</button><button type="button" class="btn sub" id="cancelEdit" style="margin-top:8px">キャンセル</button></form><p class="sub" style="color:var(--mute);font-size:.78rem">表示名を変えても、すでに記録した過去の対戦履歴の表記は変わりません。非公開にしても、対戦履歴の参加者名や順位はそのまま表示されます。</p>';
-$("#lo").onclick=()=>{localStorage.removeItem("bg_user"),localStorage.removeItem("bg_ph"),localStorage.removeItem("bg_cache");render();};
+sec.innerHTML='<div class="tools"><button class="btn sub danger" id="lo">ログアウト</button></div><div class="card mcard"><div class="icbtn">'+avatarHTML(myName,"ic lg")+(assetsC?'<input type="file" id="icf" accept="image/png,image/jpeg,image/gif,image/webp">':'')+'</div><div><b>'+esc(myName)+'</b><p style="font-size:.78rem">'+(assetsC?"アイコンをタップして変更":"")+'</p></div></div><form id="pf"><label>表示名<input name="dn" value="'+esc(myName)+'" required></label><label>ひとこと<input name="t" value="'+esc(m.note)+'"></label>'+(RATING?'<div class="toggle-row"><span class="tlabel">自分のレートを非公開にする(他のメンバーには「非公開」とだけ表示されます)</span><label class="toggle"><input type="checkbox" name="priv"'+(m.priv?" checked":"")+'><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>':'')+''+(RATING?'<button type="button" class="btn sub" id="editRatePub" style="margin:0 0 4px">レートを公開するゲームを選ぶ</button>':"")+'<div><div style="display:flex;align-items:center;gap:6px">持っているゲーム<button type="button" id="editOwned" aria-label="持っているゲームを編集" title="編集" style="background:none;border:0;padding:4px;color:var(--mute);cursor:pointer;line-height:0;opacity:.8"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></div><div class="pgrid">'+(owned.length?owned.map(g=>'<div class="pchip clk" data-game="'+esc(g)+'"><span class="pchip-ic view">'+gameIconHTML(g)+'</span><span class="pchip-nm">'+esc(g)+'</span></div>').join(''):'<span class="empty">まだ登録されていません</span>')+'</div></div><button class="btn" type="submit">保存する</button><button type="button" class="btn sub" id="cancelEdit" style="margin-top:8px">キャンセル</button></form><p class="sub" style="color:var(--mute);font-size:.78rem">表示名を変えても、すでに記録した過去の対戦履歴の表記は変わりません。非公開にしても、対戦履歴の参加者名や順位はそのまま表示されます。</p>';
+$("#lo").onclick=confirmLogout;
 $("#cancelEdit").onclick=()=>{myEdit=false;renderMy();};
 if(assetsC)$("#icf").onchange=async ev=>{const file=ev.target.files[0];if(!file)return;
 if(file.size>8*1024*1024){status("アイコンをアップロードできませんでした。(画像サイズが大きすぎます。8MB以下の画像を選んでください)",true);ev.target.value="";return;}
@@ -858,13 +934,13 @@ status("アイコンをアップロードしています…");try{const r=await 
 sec.querySelectorAll(".pchip.clk").forEach(el=>el.onclick=()=>showGamePage(el.dataset.game));
 if($("#editRatePub"))$("#editRatePub").onclick=()=>showRatePublicPopup(m);
 if($("#editOwned"))$("#editOwned").onclick=()=>showOwnedGamesPopup(myName,m,owned);
-$("#pf").onsubmit=async ev=>{ev.preventDefault();if(busy||!m.row)return;const newName=ev.target.dn.value.trim(),note=ev.target.t.value.trim(),fav=ev.target.f.value.trim(),priv=ev.target.priv?ev.target.priv.checked:!!m.priv;
+$("#pf").onsubmit=async ev=>{ev.preventDefault();if(busy||!m.row)return;const newName=ev.target.dn.value.trim(),note=ev.target.t.value.trim(),fav=m.fav||"",priv=ev.target.priv?ev.target.priv.checked:!!m.priv;
 const ownedList=owned;
 if(!newName){status("表示名を入力してください",true);return;}
 if(newName!==myName&&members.some(x=>x.name===newName)){status("その表示名はすでに使われています",true);return;}
 busy=true;status("保存しています…");lockUI("保存しています…");
 try{
-if(newName!==myName){await writeRange("members!A"+m.row,[[newName]]);if(acc.row)await writeRange("accounts!C"+acc.row,[[newName]]);await dbc.doc("profiles/"+safeId(newName)).set({name:newName,iconId:(profiles[myName]&&profiles[myName].iconUrl)?profiles[myName].iconUrl.replace("/_blob/",""):null});}
+if(newName!==myName){await writeRange("members!A"+m.row,[[newName]]);await dbc.doc("profiles/"+safeId(newName)).set({name:newName,iconId:(profiles[myName]&&profiles[myName].iconUrl)?profiles[myName].iconUrl.replace("/_blob/",""):null});}
 await writeRange("members!B"+m.row+":E"+m.row,[[note,fav,priv?"TRUE":"FALSE",ownedList.join(",")]]);busy=false;unlockUI();myEdit=false;await loadAll();}catch(e){busy=false;unlockUI();fail(e);}};}
 (function(){const zone=e=>e.target.closest&&e.target.closest(".dz,.icbtn");
 const clr=()=>document.querySelectorAll(".dz.over,.icbtn.over").forEach(z=>z.classList.remove("over"));
