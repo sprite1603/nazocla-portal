@@ -18,6 +18,10 @@ st.textContent=".c3d-wrap{perspective:1100px;display:flex;justify-content:center
 +"#c3d-ovl .c3d-hint{color:#aab;position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0}";
 document.head.appendChild(st);
 
+// メンバーごとのカード面(dev/cards/<key>-f|b.webp)。未登録のメンバーは既定の card-front/back
+var FACE={"ひろき":"hiroki","ヒロ":"hiro","たか":"taka","カレン":"karen","はやと":"hayato","おぎの":"ogino","まゆ":"mayu","ひより":"hiyori","つーちゃん":"tsuchan"};
+function faceKey(){var n="";try{n=curMemberName()||"";}catch(e){}return FACE[n.replace(/_dev$/,"")]||"";}
+
 // カードを作って container に入れる。opts.onDouble: ダブルタップ時 / opts.zoom: ピンチ・ホイールで拡大縮小
 function makeCard(container,opts){
   opts=opts||{};
@@ -28,6 +32,7 @@ function makeCard(container,opts){
   var fr=document.createElement("div");fr.className="c3d-f c3d-front";fr.style.transform="translateZ("+(T/2+0.5)+"px)";
   var sh=document.createElement("div");sh.className="c3d-shine";fr.appendChild(sh);
   var bk=document.createElement("div");bk.className="c3d-f c3d-back";bk.style.transform="rotateY(180deg) translateZ("+(T/2+0.5)+"px)";
+  var fk=faceKey();if(fk){fr.style.backgroundImage="url(cards/"+fk+"-f.webp?v=1)";bk.style.backgroundImage="url(cards/"+fk+"-b.webp?v=1)";}
   el.appendChild(fr);el.appendChild(bk);
   var spin=opts.spin||0,vis=true,ry=-18,rx=8,vy=0,vx=0,sc=1,raf=0,ptr={},pd=0,moved=0,t0=0,lastTap=0,dragging=false;
   function paint(){
