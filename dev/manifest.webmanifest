@@ -9,13 +9,13 @@
   "lang": "ja",
   "icons": [
     {
-      "src": "dev-icon-192.png?v=3",
+      "src": "dev-icon-192.png?v=4",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "dev-icon-512.png?v=3",
+      "src": "dev-icon-512.png?v=4",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
