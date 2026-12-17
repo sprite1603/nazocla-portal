@@ -225,7 +225,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 <header class="topbar" id="topbar" style="cursor:pointer" role="button" aria-label="ページの先頭に戻る"><div class="topbar-inner"><span class="logo lg-img"><img src="dev-logo.png" alt="" width="32" height="32"></span><span class="brand">ANS_ER portal</span></div></header>
 <main>
 <div id="ldr" class="show" role="status" aria-live="polite"><img class="rb" src="loading.webp" alt="" width="88" height="88"><span>読み込んでいます…</span></div>
-<script>window.LDR=[["loading.webp",88,88],["loading2.webp",112,72]];window.ldrPick=function(img){var a=LDR[Math.floor(Math.random()*LDR.length)];img.src=a[0];img.width=a[1];img.height=a[2];img.style.width=a[1]+"px";img.style.height=a[2]+"px";};ldrPick(document.querySelector("#ldr img"));</script>
+<script>window.LDR=[["loading.webp",88,88],["loading2.webp",112,72]];window.ldrPick=function(img){var a=LDR[Math.floor(Math.random()*LDR.length)];img.src=a[0];img.width=a[1];img.height=a[2];img.style.width=a[1]+"px";img.style.height=a[2]+"px";};LDR.forEach(function(a){new Image().src=a[0];});ldrPick(document.querySelector("#ldr img"));</script>
 <p id="st">読み込んでいます…</p>
 <section id="board"></section>
 <section id="rank" hidden></section>
@@ -361,7 +361,7 @@ qs2.docs.forEach(d=>{const v=d.data();if(!v||!v.name)return;gameIcons[v.name]={i
 try{const qs3=await dbc.collection("settings").get();
 qs3.docs.forEach(d=>{const v=d.data();if(!v||v.key!=="kFactor")return;const n=parseFloat(v.value);if(!isNaN(n)&&n>0)kFactor=n;});}catch(e){}}
 let ldrN=0;
-function ldr(on){const e=$("#ldr");if(!e)return;ldrN=Math.max(0,ldrN+(on?1:-1));if(ldrN>0){if(!e.classList.contains("show"))ldrPick(e.querySelector("img"));e.classList.add("show");}else e.classList.remove("show");}
+function ldr(on){const e=$("#ldr");if(!e)return;ldrN=Math.max(0,ldrN+(on?1:-1));if(ldrN>0){e.classList.add("show");}else{e.classList.remove("show");setTimeout(()=>{if(ldrN===0)ldrPick(e.querySelector("img"));},400);}}
 async function loadAll(force){ldr(true);try{if(force===true||(force&&force.type))SDdirty=true;await loadSheet();await loadProfiles();status("");render();}catch(e){fail(e);}finally{ldr(false);}}
 // 総当たりのイロレーティング計算(1試合分)。gameKey=""は総合(全ゲーム合算)用のプール。
 function eloDelta(P){const d={};P.forEach(x=>d[x.n]=0);
