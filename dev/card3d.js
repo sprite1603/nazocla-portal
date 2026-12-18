@@ -32,7 +32,7 @@ function makeCard(container,opts){
   var fr=document.createElement("div");fr.className="c3d-f c3d-front";fr.style.transform="translateZ("+(T/2+0.5)+"px)";
   var sh=document.createElement("div");sh.className="c3d-shine";fr.appendChild(sh);
   var bk=document.createElement("div");bk.className="c3d-f c3d-back";bk.style.transform="rotateY(180deg) translateZ("+(T/2+0.5)+"px)";
-  var fk=faceKey();if(fk){fr.style.backgroundImage="url(cards/"+fk+"-f.webp?v=1)";bk.style.backgroundImage="url(cards/"+fk+"-b.webp?v=1)";}
+  var fk=faceKey();if(fk){fr.style.backgroundImage="url(cards/"+fk+"-f.webp?v=2)";bk.style.backgroundImage="url(cards/"+fk+"-b.webp?v=2)";}
   el.appendChild(fr);el.appendChild(bk);
   var spin=opts.spin||0,vis=true,ry=-18,rx=8,vy=0,vx=0,sc=1,raf=0,ptr={},pd=0,moved=0,t0=0,lastTap=0,dragging=false;
   function paint(){
