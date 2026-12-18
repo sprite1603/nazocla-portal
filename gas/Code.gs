@@ -133,6 +133,7 @@ function privRead_(snap, acc) {
   snap.mine = mineOf_(snap, acc);
   const pm = {}; readC_("notifyprefs", 2, false).forEach(r => { pm[String(r[0])] = String(r[1]) === "-" ? [] : String(r[1]).split(",").filter(Boolean); });
   snap.notif = pm[acc.m] || NOTIF_KINDS.slice();
+  snap.seenUpd = seenUpdOf_(readC_("updateseen", 2, false), acc.m);
   const me = (snap.members || []).find(r => String(r[0] || "").trim() === acc.m);
   if (me && String(me[5] || "").trim().toUpperCase() === "TRUE") snap.anonBy = anonWho_(snap);
 }
@@ -163,6 +164,7 @@ function doPost(e) {
       case "setDoc": res = setDoc_(b); break;
       case "pushSub": res = pushSub_(b); break;
       case "pushPrefs": res = pushPrefs_(b); break;
+      case "ackUpdate": res = ackUpdate_(b); break;
       case "pushTest": res = pushTest_(b); break;
       case "pushSubs": return json_(pushSubs_(b));
       case "pushPrune": return json_(pushPrune_(b));
@@ -391,6 +393,7 @@ function anonTag_(name, id) {
 function priv_(snap, acc) {
   snap.mine = mineOf_(snap, acc);
   snap.notif = prefsOf_(acc.m);
+  snap.seenUpd = seenUpdOf_(readAll_("updateseen", 2), acc.m);
   if (isAdmin_(acc)) snap.anonBy = anonWho_(snap);
 }
 function anonWho_(snap) {
@@ -651,6 +654,19 @@ function pushSub_(b) {
 }
 // 通知の種類ごとのオン/オフ(利用者ごと)。行がない人は全部オン
 const NOTIF_KINDS = ["post", "final", "react", "comment", "remind"];
+// アップデート告知: メンバーごとに「最後に見た告知のID」を保存する
+function seenUpdOf_(rows, name) { const r = rows.find(x => String(x[0]) === name); return r ? String(r[1] || "") : ""; }
+function ackUpdate_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const id = String(b.id || "").slice(0, 60);
+  if (!id) return { ok: false, error: "invalid" };
+  const sh = sheet_("updateseen", ["member", "id"]), last = sh.getLastRow();
+  let row = 0;
+  if (last >= 2) { const rows = sh.getRange(2, 1, last - 1, 1).getValues(); for (let i = 0; i < rows.length; i++) if (String(rows[i][0]) === acc.m) { row = i + 2; break; } }
+  if (!row) row = Math.max(last, 1) + 1;
+  sh.getRange(row, 1, 1, 2).setNumberFormat("@").setValues([[acc.m, id]]);
+  return { ok: true };
+}
 function prefsMap_() {
   const m = {}; readAll_("notifyprefs", 2).forEach(r => { m[String(r[0])] = String(r[1]) === "-" ? [] : String(r[1]).split(",").filter(Boolean); }); return m;
 }
