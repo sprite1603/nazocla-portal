@@ -770,3 +770,95 @@ function sendReminders_(mode, addDays) {
   // 古い送信済みの印を掃除する
   try { const all = sp.getProperties(); Object.keys(all).forEach(k => { if (k.indexOf("reminded_") === 0 && k.split("_")[2] < Utilities.formatDate(new Date(Date.now() - 10 * 86400000), "Asia/Tokyo", "yyyy-MM-dd")) sp.deleteProperty(k); }); } catch (e) {}
 }
+
+
+// ---- Notion「謎解き予定」→ 予定への自動反映 ----
+// 準備: Notion の内部インテグレーションのトークンを、スクリプトプロパティ NOTION_TOKEN に保存し、
+//       Notion の「謎解き予定」DB にそのインテグレーションを接続する。
+//       その後、Apps Script のエディタで setupNotionSync を1回実行すると、5分おきに自動反映される。
+// events シートの J列(nid)=NotionページID、K列(nsig)=最後に反映した内容の印。Notionで変わったときだけ上書きする。
+const NOTION_DB = "371b37ad-bf34-809b-a194-d9dfd55d8f2b";
+function setupNotionSync() {
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === "syncNotion") ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger("syncNotion").timeBased().everyMinutes(5).create();
+  syncNotion();
+}
+function notionPages_(tok) {
+  const out = []; let cursor = null;
+  for (let i = 0; i < 30; i++) {
+    const res = UrlFetchApp.fetch("https://api.notion.com/v1/databases/" + NOTION_DB + "/query", {
+      method: "post", muteHttpExceptions: true, contentType: "application/json",
+      headers: { Authorization: "Bearer " + tok, "Notion-Version": "2022-06-28" },
+      payload: JSON.stringify(cursor ? { page_size: 100, start_cursor: cursor } : { page_size: 100 })
+    });
+    if (res.getResponseCode() !== 200) throw new Error("notion " + res.getResponseCode() + " " + res.getContentText().slice(0, 200));
+    const j = JSON.parse(res.getContentText());
+    j.results.forEach(p => out.push(p));
+    if (!j.has_more) return out;
+    cursor = j.next_cursor;
+  }
+  throw new Error("notion: too many pages");
+}
+function notionEvent_(p, names, byName) {
+  const pr = p.properties || {};
+  const txt = a => (a || []).map(x => x.plain_text || "").join("").trim();
+  const title = txt((pr["公演名"] || {}).title), d = (pr["日付"] || {}).date;
+  if (!title || !d || !d.start) return null;
+  const jd = s => Utilities.formatDate(new Date(s), TZ, "yyyy-MM-dd"), jt = s => Utilities.formatDate(new Date(s), TZ, "HH:mm");
+  const hasT = String(d.start).length > 10;
+  const date = hasT ? jd(d.start) : String(d.start).slice(0, 10);
+  let time = "", end = "";
+  if (hasT) {
+    let e = d.end || "";
+    if (!e) { const mins = (pr["所要時間（分）"] || {}).number; if (mins > 0) e = new Date(new Date(d.start).getTime() + mins * 60000).toISOString(); }
+    if (e && String(e).length > 10 && jd(e) === date) time = jt(d.start) + "-" + jt(e);
+    else { time = jt(d.start); if (e && jd(e) > date) end = jd(e); }
+  } else if (d.end && String(d.end).slice(0, 10) > date) end = String(d.end).slice(0, 10);
+  const sel = k => ((pr[k] || {}).select || {}).name || "";
+  const inner = [sel("団体名"), sel("形式")].filter(Boolean).join("・"), pl = sel("場所");
+  const place = pl ? pl + (inner ? "(" + inner + ")" : "") : (inner ? "(" + inner + ")" : "");
+  const seen = {}, mem = ((pr["メンバー"] || {}).multi_select || []).map(o => o.name).map(n => names.indexOf(n) >= 0 ? n : names.indexOf(n + "_dev") >= 0 ? n + "_dev" : "").filter(n => n && !seen[n] && (seen[n] = 1)).join(",");
+  const row = [date, clean_(title).slice(0, 60), time, clean_(place), byName, "", mem, "謎解き公演", end];
+  return { nid: String(p.id), row: row, sig: "s" + sha256Hex_(JSON.stringify(row.filter((_, i) => i !== 4))).slice(0, 16) };
+}
+function syncNotion() {
+  const tok = PropertiesService.getScriptProperties().getProperty("NOTION_TOKEN");
+  if (!tok) return { ok: false, error: "no_token" };
+  let pages;
+  try { pages = notionPages_(tok); } catch (e) { console.error(String(e)); return { ok: false, error: String(e) }; }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) return { ok: false, error: "busy" };
+  try {
+    const names = memberRows_().map(m => m.name);
+    const byName = names.indexOf("ヒロ") >= 0 ? "ヒロ" : names.indexOf("ヒロ_dev") >= 0 ? "ヒロ_dev" : (names[0] || "");
+    const sh = sheet_("events", EVH);
+    sh.getRange(1, 10, 1, 2).setValues([["nid", "nsig"]]);
+    const last = sh.getLastRow(), rows = last >= 2 ? sh.getRange(2, 1, last - 1, 11).getValues().map(r => r.map(cell_)) : [];
+    const nidIdx = {}; rows.forEach((r, i) => { if (r[9]) nidIdx[String(r[9])] = i; });
+    const live = {}, adds = [], dels = [], norm = s => String(s).replace(/\s+/g, "").toLowerCase();
+    let changed = 0;
+    pages.forEach(p => {
+      const ev = notionEvent_(p, names, byName); if (!ev) return;
+      live[ev.nid] = 1;
+      let i = nidIdx[ev.nid];
+      if (i === undefined) {
+        const k = rows.findIndex(r => !r[9] && String(r[0]) === ev.row[0] && norm(r[1]) === norm(ev.row[1]));
+        if (k >= 0) { rows[k][9] = ev.nid; nidIdx[ev.nid] = k; sh.getRange(k + 2, 10, 1, 2).setNumberFormat("@").setValues([[ev.nid, ev.sig]]); changed++; return; }
+        adds.push(ev.row.concat([ev.nid, ev.sig])); return;
+      }
+      if (String(rows[i][10]) === ev.sig) return;
+      const keepBy = rows[i][4] || byName, vals = ev.row.slice(); vals[4] = keepBy;
+      sh.getRange(i + 2, 1, 1, 9).setNumberFormat("@").setValues([vals]);
+      sh.getRange(i + 2, 10, 1, 2).setNumberFormat("@").setValues([[ev.nid, ev.sig]]);
+      changed++;
+    });
+    if (pages.length) rows.forEach((r, i) => { if (r[9] && !live[String(r[9])]) dels.push(i + 2); });
+    dels.sort((a, b) => b - a).forEach(n => { sh.deleteRow(n); changed++; });
+    if (adds.length) {
+      const n = sh.getLastRow() + 1;
+      sh.getRange(n, 1, adds.length, 11).setNumberFormat("@").setValues(adds); changed += adds.length;
+    }
+    if (changed) bust_();
+    return { ok: true, pages: pages.length, changed: changed, added: adds.length, removed: dels.length };
+  } finally { lock.releaseLock(); }
+}
