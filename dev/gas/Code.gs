@@ -592,7 +592,20 @@ function startPoll_(b) {
   deleteVotes_(b.id);
   r.f.sh.getRange(r.f.row, 7, 1, 3).setNumberFormat("@").setValues([["poll", uniq.join("|"), ""]]);
   r.f.sh.getRange(r.f.row, 11).setNumberFormat("@").setValue(cleanTag_(b.tag));
+  notifyPollStart_(r.f.vals, acc, uniq);
   return { ok: true };
+}
+// 日程調整が始まったことを、その投稿に「参加したい(🙋)」と答えたメンバーに通知する(開始した本人は除く)
+function notifyPollStart_(vals, acc, cands) {
+  try {
+    let R = {};
+    try { R = JSON.parse(String(vals[9] || "{}")) || {}; } catch (e) { R = {}; }
+    const legacy = String(vals[4] || "").split(",").map(x => x.trim()).filter(Boolean);
+    const to = (R["🙋"] || []).concat(legacy).filter((x, i, a) => x && x !== acc.m && a.indexOf(x) === i);
+    if (!to.length) return;
+    const t = String(vals[2] || ""), brief = t.length > 40 ? t.slice(0, 40) + "…" : t;
+    notify_("final", "日程調整が始まりました", "「" + brief + "」の候補日(" + cands.length + "件)に回答してください", "", to);
+  } catch (e) {}
 }
 function cancelPoll_(b) {
   const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
@@ -696,7 +709,7 @@ function pushSubs_(b) {
   const msg = JSON.parse(raw), subs = [], pm = prefsMap_();
   readAll_("push", 4).forEach(r => {
     if (msg.exclude && String(r[0]) === msg.exclude) return;
-    if (msg.only && String(r[0]) !== msg.only) return;
+    if (msg.only && [].concat(msg.only).indexOf(String(r[0])) < 0) return;
     const k = pm[String(r[0])]; if (msg.kind !== "test" && k && k.indexOf(msg.kind) < 0) return;
     try { subs.push({ m: String(r[0]), sub: JSON.parse(String(r[2])) }); } catch (e) {}
   });
