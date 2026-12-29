@@ -4,8 +4,8 @@
  * セットアップ手順は README.md を参照してください。
  */
 const TZ = Session.getScriptTimeZone();
-const TEXT_SHEETS = { board: 12, votes: 4, comments: 5, images: 2 };
-const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions", "tag", "image"], comments: ["id", "postId", "by", "text", "at"], themes: ["member", "color"], colors: ["名前", "カラーコード", "文字色(任意)"], images: ["id", "data"], votes: ["pollId", "member", "answers", "at"], achievements: ["グループ", "条件の種類", "対象タグ", "必要数", "アイコン", "タイトル", "条件の説明", "詳細説明"] };
+const TEXT_SHEETS = { board: 13, achkw: 2, achkeys: 2, votes: 4, comments: 5, images: 2 };
+const HDR = { achkw: ["member", "id"], achkeys: ["id", "keyword"], board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions", "tag", "image", "title"], comments: ["id", "postId", "by", "text", "at"], themes: ["member", "color"], colors: ["名前", "カラーコード", "文字色(任意)"], images: ["id", "data"], votes: ["pollId", "member", "answers", "at"], achievements: ["グループ", "条件の種類", "対象タグ", "必要数", "アイコン", "タイトル", "条件の説明", "詳細説明"] };
 const COLS = { members: 7, matches: 3, games: 4, ratings: 5, events: 9 };
 // members シート: A名前 B ひとこと C好きなゲーム D レート非公開設定 E持っているゲーム F管理者フラグ G非公開ゲーム H ユーザー名 I パスワード(SHA-256) ← ログイン情報もこのシートで一括管理(accounts シートは使わない)
 const EVH = ["date", "title", "time", "place", "by", "game", "members", "tag", "end"];
@@ -108,7 +108,7 @@ function core_(fresh) {
   const core = {
     members: readAll_("members", 7), matches: readAll_("matches", 3), games: readAll_("games", 4),
     ratings: readAll_("ratings", 5), themes: readAll_("themes", 2), colors: colorRows_(), accounts: accountRows_().map(a => [a.u, "", a.m]), // パスワードは返さない
-    events: readAll_("events", 9), board: readAll_("board", 12), comments: readAll_("comments", 5), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
+    events: readAll_("events", 9), board: readAll_("board", 13), comments: readAll_("comments", 5), votes: readAll_("votes", 4), settings: readAll_("settings", 2)
   };
   cput_("core", core, 120);
   return core;
@@ -134,6 +134,7 @@ function privRead_(snap, acc) {
   const pm = {}; readC_("notifyprefs", 2, false).forEach(r => { pm[String(r[0])] = String(r[1]) === "-" ? [] : String(r[1]).split(",").filter(Boolean); });
   snap.notif = pm[acc.m] || NOTIF_KINDS.slice();
   snap.seenUpd = seenUpdOf_(readC_("updateseen", 2, false), acc.m);
+  snap.kwAch = readC_("achkw", 2, false).filter(x => String(x[0]) === acc.m).map(x => String(x[1]));
   const me = (snap.members || []).find(r => String(r[0] || "").trim() === acc.m);
   if (me && String(me[5] || "").trim().toUpperCase() === "TRUE") snap.anonBy = anonWho_(snap);
 }
@@ -165,6 +166,7 @@ function doPost(e) {
       case "pushSub": res = pushSub_(b); break;
       case "pushPrefs": res = pushPrefs_(b); break;
       case "ackUpdate": res = ackUpdate_(b); break;
+      case "achKeyword": res = achKeyword_(b); break;
       case "pushTest": res = pushTest_(b); break;
       case "pushSubs": return json_(pushSubs_(b));
       case "pushPrune": return json_(pushPrune_(b));
@@ -394,6 +396,7 @@ function priv_(snap, acc) {
   snap.mine = mineOf_(snap, acc);
   snap.notif = prefsOf_(acc.m);
   snap.seenUpd = seenUpdOf_(readAll_("updateseen", 2), acc.m);
+  snap.kwAch = readAll_("achkw", 2).filter(x => String(x[0]) === acc.m).map(x => String(x[1]));
   if (isAdmin_(acc)) snap.anonBy = anonWho_(snap);
 }
 function anonWho_(snap) {
@@ -420,30 +423,33 @@ function cleanCands_(cands) {
   return cands.filter((c, i) => /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(-\d{2}:\d{2})?)?$/.test(c) && cands.indexOf(c) === i).slice(0, 20);
 }
 function postOf_(b, acc, needOwner) {
-  const f = findById_("board", 12, b.id);
+  const f = findById_("board", 13, b.id);
   if (!f) return { err: { ok: false, error: "not_found" } };
   if (needOwner && !isOwner_(f.vals[1], f.vals[0], acc) && !isAdmin_(acc)) return { err: { ok: false, error: "forbidden" } };
   return { f: f };
 }
+function postLabel_(vals) { return String(vals[12] || vals[2] || ""); }
 function addPost_(b) {
   const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
-  const text = txt_(b.text, 300).trim(); if (!text) return { ok: false, error: "invalid" };
+  const title = txt_(b.title, 60).trim(), text = txt_(b.text, 300).trim(); if (!title && !text) return { ok: false, error: "invalid" };
   const id = nid_(), cands = cleanCands_(b.cands);
-  let imgId = "";
-  if (b.image) { const d = String(b.image); if (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(d) || d.length > 49000) return { ok: false, error: "image_too_large" }; imgId = nid_(); appendText_("images", [imgId, d]); }
-  appendText_("board", [id, b.anon ? anonTag_(acc.m, id) : acc.m, text, txt_(b.game, 60), "", now_(), cands.length ? "poll" : "", cands.join("|"), "", "", cands.length ? cleanTag_(b.tag) : "", imgId]);
-  const who = (b.anon || isAdminName_(acc)) ? "匿名" : acc.m;
-  notify_("post", "新しい投稿", who + ": " + (text.length > 60 ? text.slice(0, 60) + "…" : text) + (cands.length ? "(日程調整あり)" : "") + (imgId ? " 📷" : ""), acc.m);
+  const list = (Array.isArray(b.images) ? b.images : (b.image ? [b.image] : [])).slice(0, 4), imgIds = [];
+  for (let i = 0; i < list.length; i++) { const d = String(list[i]); if (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(d) || d.length > 49000) return { ok: false, error: "image_too_large" }; }
+  list.forEach(d => { const iid = nid_(); appendText_("images", [iid, String(d)]); imgIds.push(iid); });
+  const bsh = sheet_("board", HDR.board); if (!String(bsh.getRange(1, 13).getValue() || "")) bsh.getRange(1, 13).setValue("title");
+  appendText_("board", [id, b.anon ? anonTag_(acc.m, id) : acc.m, text, txt_(b.game, 60), "", now_(), cands.length ? "poll" : "", cands.join("|"), "", "", cands.length ? cleanTag_(b.tag) : "", imgIds.join(","), title]);
+  const who = (b.anon || isAdminName_(acc)) ? "匿名" : acc.m, lab = title || text;
+  notify_("post", "新しい投稿", who + ": " + (lab.length > 60 ? lab.slice(0, 60) + "…" : lab) + (cands.length ? "(日程調整あり)" : "") + (imgIds.length ? " 📷" : ""), acc.m);
   return { ok: true };
 }
 function deletePost_(b) {
   const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
   const r = postOf_(b, acc, true); if (r.err) return r.err;
-  const imgId = String(r.f.vals[11] || "");
+  const imgIds = String(r.f.vals[11] || "").split(",").filter(Boolean);
   r.f.sh.deleteRow(r.f.row);
   deleteVotes_(b.id);
   deleteBy_("comments", 5, 1, b.id);
-  if (imgId) deleteBy_("images", 2, 0, imgId);
+  imgIds.forEach(iid => deleteBy_("images", 2, 0, iid));
   return { ok: true };
 }
 // 指定した列の値が一致する行を消す(コメント・画像の後始末)
@@ -472,7 +478,7 @@ function addComment_(b) {
     let owner = by;
     if (by.indexOf("匿名:") === 0) { owner = ""; memberRows_().some(m => { if (anonTag_(m.name, id) === by) { owner = m.name; return true; } return false; }); }
     if (owner && owner !== acc.m) {
-      const t = String(vals[2] || ""), brief = t.length > 30 ? t.slice(0, 30) + "…" : t;
+      const t = postLabel_(vals), brief = t.length > 30 ? t.slice(0, 30) + "…" : t;
       notify_("comment", "投稿に返信がありました", acc.m + "さん: " + (text.length > 60 ? text.slice(0, 60) + "…" : text) + "(" + brief + ")", "", owner);
     }
   } catch (e) {}
@@ -578,7 +584,7 @@ function notifyReact_(vals, acc, emoji) {
     const cache = CacheService.getScriptCache(), key = "rxn_" + id + "_" + Utilities.base64EncodeWebSafe(acc.m).slice(0, 40);
     if (cache.get(key)) return;
     cache.put(key, "1", 600);
-    const who = isAdminName_(acc) ? "だれか" : acc.m + "さん", t = String(vals[2] || ""), brief = t.length > 40 ? t.slice(0, 40) + "…" : t;
+    const who = isAdminName_(acc) ? "だれか" : acc.m + "さん", t = postLabel_(vals), brief = t.length > 40 ? t.slice(0, 40) + "…" : t;
     notify_("react", "リアクション", who + "があなたの投稿に" + emoji + "しました: " + brief, "", owner);
   } catch (e) {}
 }
@@ -603,7 +609,7 @@ function notifyPollStart_(vals, acc, cands) {
     const legacy = String(vals[4] || "").split(",").map(x => x.trim()).filter(Boolean);
     const to = (R["🙋"] || []).concat(legacy).filter((x, i, a) => x && x !== acc.m && a.indexOf(x) === i);
     if (!to.length) return;
-    const t = String(vals[2] || ""), brief = t.length > 40 ? t.slice(0, 40) + "…" : t;
+    const t = postLabel_(vals), brief = t.length > 40 ? t.slice(0, 40) + "…" : t;
     notify_("final", "日程調整が始まりました", "「" + brief + "」の候補日(" + cands.length + "件)に回答してください", "", to);
   } catch (e) {}
 }
@@ -639,8 +645,8 @@ function finalizePost_(b) {
   r.f.sh.getRange(r.f.row, 9).setNumberFormat("@").setValue(c);
   const ev = sheet_("events", EVH), n = ev.getLastRow() + 1;
   const ci = parseInt(b.index, 10), yes = readAll_("votes", 4).filter(v => String(v[0]) === String(r.f.vals[0]) && String(v[2]).split(",")[ci] === "o").map(v => String(v[1]));
-  ev.getRange(n, 1, 1, 8).setNumberFormat("@").setValues([[c.slice(0, 10), String(r.f.vals[2]).slice(0, 60), c.slice(11), "", String(r.f.vals[1]).indexOf("匿名:") === 0 ? "匿名" : String(r.f.vals[1]), String(r.f.vals[3] || ""), memList_(yes.join(",")), cleanTag_(r.f.vals[10])]]);
-  notify_("final", "予定が決まりました", c.slice(0, 10).replace(/-/g, "/") + (c.slice(11) ? " " + c.slice(11) : "") + " " + String(r.f.vals[2]).slice(0, 50), "");
+  ev.getRange(n, 1, 1, 8).setNumberFormat("@").setValues([[c.slice(0, 10), postLabel_(r.f.vals).slice(0, 60), c.slice(11), "", String(r.f.vals[1]).indexOf("匿名:") === 0 ? "匿名" : String(r.f.vals[1]), String(r.f.vals[3] || ""), memList_(yes.join(",")), cleanTag_(r.f.vals[10])]]);
+  notify_("final", "予定が決まりました", c.slice(0, 10).replace(/-/g, "/") + (c.slice(11) ? " " + c.slice(11) : "") + " " + postLabel_(r.f.vals).slice(0, 50), "");
   return { ok: true };
 }
 
@@ -679,6 +685,21 @@ function ackUpdate_(b) {
   if (!row) row = Math.max(last, 1) + 1;
   sh.getRange(row, 1, 1, 2).setNumberFormat("@").setValues([[acc.m, id]]);
   return { ok: true };
+}
+// キーワードで獲得する実績: achkeys シート(id=実績の「対象タグ」欄の値, keyword)に正解を置く。正解はサーバーだけが持つ。
+function kwNorm_(x) { return String(x == null ? "" : x).normalize("NFKC").replace(/\s+/g, "").toLowerCase(); }
+function achKeyword_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const id = String(b.id || "").slice(0, 60), kw = kwNorm_(b.keyword).slice(0, 100);
+  if (!id || !kw) return { ok: false, error: "invalid" };
+  const cache = CacheService.getScriptCache(), ck = "kwtry_" + Utilities.base64EncodeWebSafe(acc.m).slice(0, 40), tries = Number(cache.get(ck) || 0);
+  if (tries >= 10) return { ok: false, error: "too_many" };
+  const key = readAll_("achkeys", 2).find(x => String(x[0]) === id);
+  if (!key || !kwNorm_(key[1])) return { ok: false, error: "not_set" };
+  if (kwNorm_(key[1]) !== kw) { cache.put(ck, String(tries + 1), 600); return { ok: true, correct: false }; }
+  const have = readAll_("achkw", 2).some(x => String(x[0]) === acc.m && String(x[1]) === id);
+  if (!have) { appendText_("achkw", [acc.m, id]); bust_(); }
+  return { ok: true, correct: true };
 }
 function prefsMap_() {
   const m = {}; readAll_("notifyprefs", 2).forEach(r => { m[String(r[0])] = String(r[1]) === "-" ? [] : String(r[1]).split(",").filter(Boolean); }); return m;
