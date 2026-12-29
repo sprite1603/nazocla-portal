@@ -5,7 +5,7 @@
  */
 const TZ = Session.getScriptTimeZone();
 const TEXT_SHEETS = { board: 13, achkw: 2, achkeys: 2, votes: 4, comments: 5, images: 2 };
-const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions", "tag", "image", "title"], comments: ["id", "postId", "by", "text", "at"], themes: ["member", "color"], colors: ["名前", "カラーコード", "文字色(任意)"], images: ["id", "data"], votes: ["pollId", "member", "answers", "at"], achievements: ["グループ", "条件の種類", "対象タグ", "必要数", "アイコン", "タイトル", "条件の説明", "詳細説明"] };
+const HDR = { achkw: ["member", "id"], achkeys: ["id", "keyword"], board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions", "tag", "image", "title"], comments: ["id", "postId", "by", "text", "at"], themes: ["member", "color"], colors: ["名前", "カラーコード", "文字色(任意)"], images: ["id", "data"], votes: ["pollId", "member", "answers", "at"], achievements: ["グループ", "条件の種類", "対象タグ", "必要数", "アイコン", "タイトル", "条件の説明", "詳細説明"] };
 const COLS = { members: 7, matches: 3, games: 4, ratings: 5, events: 9 };
 // members シート: A名前 B ひとこと C好きなゲーム D レート非公開設定 E持っているゲーム F管理者フラグ G非公開ゲーム H ユーザー名 I パスワード(SHA-256) ← ログイン情報もこのシートで一括管理(accounts シートは使わない)
 const EVH = ["date", "title", "time", "place", "by", "game", "members", "tag", "end"];
