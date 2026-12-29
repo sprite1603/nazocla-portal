@@ -4,7 +4,7 @@
  * セットアップ手順は README.md を参照してください。
  */
 const TZ = Session.getScriptTimeZone();
-const TEXT_SHEETS = { board: 13, votes: 4, comments: 5, images: 2 };
+const TEXT_SHEETS = { board: 13, achkw: 2, achkeys: 2, votes: 4, comments: 5, images: 2 };
 const HDR = { board: ["id", "by", "text", "game", "wants", "at", "status", "cands", "final", "reactions", "tag", "image", "title"], comments: ["id", "postId", "by", "text", "at"], themes: ["member", "color"], colors: ["名前", "カラーコード", "文字色(任意)"], images: ["id", "data"], votes: ["pollId", "member", "answers", "at"], achievements: ["グループ", "条件の種類", "対象タグ", "必要数", "アイコン", "タイトル", "条件の説明", "詳細説明"] };
 const COLS = { members: 7, matches: 3, games: 4, ratings: 5, events: 9 };
 // members シート: A名前 B ひとこと C好きなゲーム D レート非公開設定 E持っているゲーム F管理者フラグ G非公開ゲーム H ユーザー名 I パスワード(SHA-256) ← ログイン情報もこのシートで一括管理(accounts シートは使わない)
@@ -134,6 +134,7 @@ function privRead_(snap, acc) {
   const pm = {}; readC_("notifyprefs", 2, false).forEach(r => { pm[String(r[0])] = String(r[1]) === "-" ? [] : String(r[1]).split(",").filter(Boolean); });
   snap.notif = pm[acc.m] || NOTIF_KINDS.slice();
   snap.seenUpd = seenUpdOf_(readC_("updateseen", 2, false), acc.m);
+  snap.kwAch = readC_("achkw", 2, false).filter(x => String(x[0]) === acc.m).map(x => String(x[1]));
   const me = (snap.members || []).find(r => String(r[0] || "").trim() === acc.m);
   if (me && String(me[5] || "").trim().toUpperCase() === "TRUE") snap.anonBy = anonWho_(snap);
 }
@@ -165,6 +166,7 @@ function doPost(e) {
       case "pushSub": res = pushSub_(b); break;
       case "pushPrefs": res = pushPrefs_(b); break;
       case "ackUpdate": res = ackUpdate_(b); break;
+      case "achKeyword": res = achKeyword_(b); break;
       case "pushTest": res = pushTest_(b); break;
       case "pushSubs": return json_(pushSubs_(b));
       case "pushPrune": return json_(pushPrune_(b));
@@ -394,6 +396,7 @@ function priv_(snap, acc) {
   snap.mine = mineOf_(snap, acc);
   snap.notif = prefsOf_(acc.m);
   snap.seenUpd = seenUpdOf_(readAll_("updateseen", 2), acc.m);
+  snap.kwAch = readAll_("achkw", 2).filter(x => String(x[0]) === acc.m).map(x => String(x[1]));
   if (isAdmin_(acc)) snap.anonBy = anonWho_(snap);
 }
 function anonWho_(snap) {
@@ -682,6 +685,21 @@ function ackUpdate_(b) {
   if (!row) row = Math.max(last, 1) + 1;
   sh.getRange(row, 1, 1, 2).setNumberFormat("@").setValues([[acc.m, id]]);
   return { ok: true };
+}
+// キーワードで獲得する実績: achkeys シート(id=実績の「対象タグ」欄の値, keyword)に正解を置く。正解はサーバーだけが持つ。
+function kwNorm_(x) { return String(x == null ? "" : x).normalize("NFKC").replace(/\s+/g, "").toLowerCase(); }
+function achKeyword_(b) {
+  const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
+  const id = String(b.id || "").slice(0, 60), kw = kwNorm_(b.keyword).slice(0, 100);
+  if (!id || !kw) return { ok: false, error: "invalid" };
+  const cache = CacheService.getScriptCache(), ck = "kwtry_" + Utilities.base64EncodeWebSafe(acc.m).slice(0, 40), tries = Number(cache.get(ck) || 0);
+  if (tries >= 10) return { ok: false, error: "too_many" };
+  const key = readAll_("achkeys", 2).find(x => String(x[0]) === id);
+  if (!key || !kwNorm_(key[1])) return { ok: false, error: "not_set" };
+  if (kwNorm_(key[1]) !== kw) { cache.put(ck, String(tries + 1), 600); return { ok: true, correct: false }; }
+  const have = readAll_("achkw", 2).some(x => String(x[0]) === acc.m && String(x[1]) === id);
+  if (!have) { appendText_("achkw", [acc.m, id]); bust_(); }
+  return { ok: true, correct: true };
 }
 function prefsMap_() {
   const m = {}; readAll_("notifyprefs", 2).forEach(r => { m[String(r[0])] = String(r[1]) === "-" ? [] : String(r[1]).split(",").filter(Boolean); }); return m;
