@@ -135,6 +135,7 @@ function privRead_(snap, acc) {
   snap.notif = pm[acc.m] || NOTIF_KINDS.slice();
   snap.seenUpd = seenUpdOf_(readC_("updateseen", 2, false), acc.m);
   snap.kwAch = readC_("achkw", 2, false).filter(x => String(x[0]) === acc.m).map(x => String(x[1]));
+  if (isAdmin_(acc)) snap.kwAll = readC_("achkw", 2, false).map(x => [String(x[0]), String(x[1])]);
   const me = (snap.members || []).find(r => String(r[0] || "").trim() === acc.m);
   if (me && String(me[5] || "").trim().toUpperCase() === "TRUE") snap.anonBy = anonWho_(snap);
 }
@@ -397,6 +398,7 @@ function priv_(snap, acc) {
   snap.notif = prefsOf_(acc.m);
   snap.seenUpd = seenUpdOf_(readAll_("updateseen", 2), acc.m);
   snap.kwAch = readAll_("achkw", 2).filter(x => String(x[0]) === acc.m).map(x => String(x[1]));
+  if (isAdmin_(acc)) snap.kwAll = readAll_("achkw", 2).map(x => [String(x[0]), String(x[1])]);
   if (isAdmin_(acc)) snap.anonBy = anonWho_(snap);
 }
 function anonWho_(snap) {
