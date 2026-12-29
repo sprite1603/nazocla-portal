@@ -891,7 +891,7 @@ const kf=ovl.querySelector("#kwf");if(kf){const inp=kf.kw,m=ovl.querySelector("#
 kf.onsubmit=async e=>{e.preventDefault();if(!needLogin()||btn.disabled)return;m.textContent="";inp.classList.remove("kwbad");btn.disabled=true;btn.innerHTML='<span class="kwspin"></span> 判定中…';
 const done=()=>{btn.disabled=false;btn.textContent="送信する";};
 try{const j=await apiPost("achKeyword",Object.assign({id:b.kw,keyword:inp.value},authObj()));
-if(j&&j.correct){close();await loadSheet();showAchGot(b);}
+if(j&&j.correct){close();await loadSheet();const me=curMemberName(),mm=members.find(x=>x.name===me);renderAch(me,(mm&&mm.owned)||[]);showAchGot(b);}
 else{done();m.textContent="❌ キーワードが違います";void inp.offsetWidth;inp.classList.add("kwbad");}}
 catch(err){done();m.textContent=err&&err.code==="too_many"?"間違いが続いたため、少し時間をおいてください":err&&err.code==="not_set"?"この実績はまだ準備中です":"送信できませんでした";inp.classList.add("kwbad");}};}}
 function showAchGot(b){const ovl=document.createElement("div");ovl.className="ovl";
