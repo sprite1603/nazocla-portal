@@ -690,16 +690,16 @@ function ackUpdate_(b) {
 function kwNorm_(x) { return String(x == null ? "" : x).normalize("NFKC").replace(/\s+/g, "").toLowerCase(); }
 function achKeyword_(b) {
   const acc = verify_(b.u, b.passHash); if (!acc) return authFail_();
-  const id = String(b.id || "").slice(0, 60), kw = kwNorm_(b.keyword).slice(0, 100);
-  if (!id || !kw) return { ok: false, error: "invalid" };
+  const kw = kwNorm_(b.keyword).slice(0, 100);
+  if (!kw) return { ok: false, error: "invalid" };
   const cache = CacheService.getScriptCache(), ck = "kwtry_" + Utilities.base64EncodeWebSafe(acc.m).slice(0, 40), tries = Number(cache.get(ck) || 0);
   if (tries >= 10) return { ok: false, error: "too_many" };
-  const key = readAll_("achkeys", 2).find(x => String(x[0]) === id);
-  if (!key || !kwNorm_(key[1])) return { ok: false, error: "not_set" };
-  if (kwNorm_(key[1]) !== kw) { cache.put(ck, String(tries + 1), 600); return { ok: true, correct: false }; }
+  const key = readAll_("achkeys", 2).find(x => kwNorm_(x[1]) && kwNorm_(x[1]) === kw);
+  if (!key) { cache.put(ck, String(tries + 1), 600); return { ok: true, correct: false }; }
+  const id = String(key[0]);
   const have = readAll_("achkw", 2).some(x => String(x[0]) === acc.m && String(x[1]) === id);
   if (!have) { appendText_("achkw", [acc.m, id]); bust_(); }
-  return { ok: true, correct: true };
+  return { ok: true, correct: true, id: id, already: have };
 }
 function prefsMap_() {
   const m = {}; readAll_("notifyprefs", 2).forEach(r => { m[String(r[0])] = String(r[1]) === "-" ? [] : String(r[1]).split(",").filter(Boolean); }); return m;
