@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>謎解き振り返りクイズ2026</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:16px;background:light-dark(#ffd02e,#1d190c);color:light-dark(#1c1826,#fff3cf);font:500 16px/1.65 "Hiragino Sans","Noto Sans JP",sans-serif}
+form{width:min(420px,100%);background:light-dark(#fffdf5,#322b17);border-radius:12px;padding:28px 24px}
+h1{font-size:24px;line-height:1.35;margin:0 0 6px}p{margin:0 0 18px}
+label{display:block;font-weight:700}
+input[type=password],input[type=text]{width:100%;height:50px;font:inherit;padding:0 14px;margin-top:4px;border:2px solid currentColor;border-radius:8px;background:none;color:inherit}
+.c{display:flex;gap:10px;align-items:center;margin:14px 0;font-weight:500;min-height:32px}.c input{width:20px;height:20px;margin:0;accent-color:#d0112b}
+button{width:100%;min-height:50px;font:inherit;font-weight:700;border:0;border-radius:8px;background:light-dark(#1c1826,#ffd02e);color:light-dark(#fff,#1c1826);cursor:pointer}button:disabled{opacity:.6}
+:focus-visible{outline:3px solid light-dark(#2447b5,#9db4ff);outline-offset:2px}
+#m{margin:14px 0 0;min-height:1.65em;font-weight:700;color:light-dark(#d0112b,#ff8f92)}
+</style></head><body>
+<form id="f"><h1>謎解き振り返りクイズ2026</h1><p>メンバー限定です。パスワードを入力してください。</p>
+<label for="w">パスワード<input id="w" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label>
+<label class="c"><input id="k" type="checkbox">この端末では次回から入力を省く</label>
+<button id="b">開く</button><p id="m" role="alert"></p></form>
+<script>
+{
+// 中身（app.bin / images.bin）は AES-GCM で暗号化済み。鍵はパスワードから作る
+const $=i=>document.getElementById(i),KEY='quiz2026-pass';
+const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g,'');
+const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error('net');return new Uint8Array(await r.arrayBuffer())};
+const dec=(key,iv,d)=>crypto.subtle.decrypt({name:'AES-GCM',iv},key,d);
+async function open(pw){
+  const a=await get('app.bin');
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:a.subarray(0,16),iterations:600000},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  let html;try{html=new TextDecoder().decode(await dec(key,a.subarray(16,28),a.subarray(28)))}catch{throw Error('pass')}
+  window.QUIZ_IMAGES=(async()=>{
+    const e=await get('images.bin'),p=await dec(key,e.subarray(0,12),e.subarray(12)),n=new DataView(p).getUint32(0);
+    const list=JSON.parse(new TextDecoder().decode(new Uint8Array(p,4,n))),out={};let o=4+n;
+    for(const[id,size]of list){out[id]=URL.createObjectURL(new Blob([new Uint8Array(p,o,size)],{type:'image/webp'}));o+=size}
+    return out})();
+  window.QUIZ_IMAGES.catch(()=>{});
+  document.open();document.write(html);document.close();
+}
+async function go(pw,saved){
+  $('b').disabled=true;$('b').textContent='開いています…';$('m').textContent='';
+  try{if(!crypto.subtle)throw Error('old');if(!saved&&$('k').checked)try{localStorage.setItem(KEY,pw)}catch{}
+    await open(pw)}
+  catch(e){
+    if(e.message==='pass')try{localStorage.removeItem(KEY)}catch{}
+    $('m').textContent=e.message==='pass'?(saved?'パスワードが変わりました。もう一度入力してください。':'パスワードが違います。'):e.message==='net'?'読み込めませんでした。通信を確認して、もう一度お試しください。':'このブラウザでは開けません。最新のブラウザでお試しください。';
+    $('b').disabled=false;$('b').textContent='開く'}
+}
+$('f').onsubmit=e=>{e.preventDefault();go(norm($('w').value))};
+let s;try{s=localStorage.getItem(KEY)}catch{}
+if(s)go(s,true);
+}
+</script></body></html>
