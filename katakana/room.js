@@ -5,7 +5,10 @@ const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',MY='自分のお題';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const get=(k,s=localStorage)=>{try{return s.getItem(k)}catch(e){return null}},put=(k,v,s=localStorage)=>{try{s.setItem(k,v)}catch(e){}};
 const rstr=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>ABC[x%32]).join('');
-const me=get('nk_id')||rstr(10);put('nk_id',me);
+let me=get('nk_id',sessionStorage)||get('nk_id')||rstr(10);if(!get('nk_id'))put('nk_id',me);
+// 同じブラウザの別のタブが使っている番号なら、別の人として入る
+const hold=id=>new Promise(ok=>{if(!navigator.locks)return ok(true);navigator.locks.request('nk_'+id,{ifAvailable:true},l=>{ok(!!l);return l?new Promise(()=>{}):null}).catch(()=>ok(true))});
+const ready=(async()=>{if(!await hold(me)){me=rstr(10);hold(me)}put('nk_id',me,sessionStorage)})();
 const face=`<svg viewBox="0 0 240 200" aria-hidden="true"><path d="M40 14h160a30 30 0 0 1 30 30v84a30 30 0 0 1-30 30h-78l-42 36 4-36H40a30 30 0 0 1-30-30V44a30 30 0 0 1 30-30z" fill="#152a9c" transform="translate(5 6)"/><path d="M40 10h160a30 30 0 0 1 30 30v84a30 30 0 0 1-30 30h-78l-42 36 4-36H40a30 30 0 0 1-30-30V40a30 30 0 0 1 30-30z" fill="var(--f,#ffd21f)"/><circle cx="76" cy="62" r="17" fill="#fff"/><circle cx="164" cy="62" r="17" fill="#fff"/><circle cx="81" cy="64" r="9" fill="#1b1a22"/><circle cx="159" cy="64" r="9" fill="#1b1a22"/><path d="M58 36l30 6M182 36l-30 6" stroke="#1b1a22" stroke-width="7" stroke-linecap="round"/><circle cx="48" cy="92" r="11" fill="#ff9a5c"/><circle cx="192" cy="92" r="11" fill="#ff9a5c"/><ellipse cx="120" cy="110" rx="34" ry="22" fill="#8d1519"/><path d="M78 88l84 44M162 88l-84 44" stroke="#9f9bb0" stroke-width="20"/><path d="M78 86l84 44M162 86l-84 44" stroke="#fff" stroke-width="18"/></svg>`;
 $('art').innerHTML=face.replace('viewBox','style="--f:#fff" viewBox');
 
@@ -77,11 +80,12 @@ const send=(t,o)=>{
 };
 const NG='通信できませんでした。電波を確認して、もう一度押してください。';
 async function enter(c0,name){
+  await ready;
   const create=!c0;
   if(!create&&!/^[A-Z2-9]{6}$/.test(c0))throw '部屋番号が違うようです。';
   code=c0||rstr(6);
   const rm=room={id:await derive(code),v:0,queue:[],kick:null};
-  const old=(get('nk_j')||'').split(':'),j0=(old[0]===code&&+old[1])||Date.now();
+  const old=(get('nk_j')||'').split(':'),j0=(old[0]===code+me&&+old[1])||Date.now();
   if(create){
     R={rev:1,by:me,host:me,turn:me,s:{},used:[],hist:[],q:0,win:0,msg:'',cfg:{g:Object.keys(W),d:'どちらも',t:60,b:'ときどき',goal:10,mine:''}};
     draw(R);
@@ -90,7 +94,7 @@ async function enter(c0,name){
     await take(rm,j);
     if(!R)throw 'その番号の部屋が見つかりません。';
   }
-  joined=j0;M[me]={n:name,j:joined};put('nk_j',code+':'+joined);
+  joined=j0;M[me]={n:name,j:joined};put('nk_j',code+me+':'+joined);
   const first=[{t:'p/'+me,o:M[me]}];if(create)first.unshift({t:'state',o:R});
   let j;try{j=await post(rm,first)}catch(e){throw NG}
   online=true;await take(rm,j);loop(rm);
