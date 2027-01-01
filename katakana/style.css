@@ -1,0 +1,78 @@
+
+:root{color-scheme:light;--y:#ffd21f;--ink:#1b1a22;--blue:#2340d9;--red:#e0262b;--w:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--y);color:var(--ink);font:500 16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-weight:400;line-height:1.15;margin:0}
+button{font:inherit;font-weight:800;color:inherit;border:0;border-radius:14px;min-height:48px;padding:8px 14px;background:var(--w);cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.4}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#app{min-height:100%;height:100%;max-width:620px;margin:auto;padding:12px 16px 16px;display:grid;grid-template-rows:auto auto minmax(300px,1fr) auto;gap:12px}
+header{display:flex;align-items:center;gap:8px}
+header h1{font-size:clamp(15px,4.6vw,24px);flex:1;white-space:nowrap}
+header button{min-height:44px;font-size:14px;padding:6px 9px;flex:none}
+#scores{display:flex;gap:8px;overflow-x:auto;padding:3px}
+#scores button{flex:none;display:flex;gap:8px;align-items:center;min-height:44px;padding:4px 14px;background:#ffe77d;max-width:180px}
+#scores span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#scores b{font-size:20px}
+#scores .on{background:var(--ink);color:var(--w)}
+
+#card{width:100%;height:100%;border-radius:28px;padding:18px;background:var(--w);box-shadow:0 8px 0 #d9a800;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;text-align:center;container-type:inline-size;overflow:hidden}
+#card.back{background:var(--blue);color:var(--w);box-shadow:0 8px 0 #152a9c}
+#card svg{width:min(62cqw,250px);max-height:32vh}
+#who{font-size:24px;overflow-wrap:anywhere}
+#word{font-size:min(76px,calc(92cqw / var(--n,6)));white-space:nowrap}
+#bind{background:var(--red);color:var(--w);border-radius:12px;padding:6px 16px;font-weight:800;font-size:18px}
+#card small{font-size:14px;font-weight:500}
+#time{width:100%;height:30px;border-radius:15px;background:#eceaf2;position:relative;overflow:hidden;font-weight:800;line-height:30px}
+#time i{position:absolute;inset:0;background:var(--y);transform-origin:left}
+#time.low i{background:#ff9b9d}
+#time span{position:relative}
+#act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+#act .ok{background:var(--blue);color:var(--w);grid-column:1/-1;min-height:60px;font-size:20px}
+#act .ng{background:var(--red);color:var(--w)}
+
+dialog{border:0;border-radius:24px;padding:20px;width:min(560px,calc(100vw - 24px));max-height:calc(100% - 24px);background:var(--w);color:var(--ink);overflow:auto}
+dialog::backdrop{background:#1b1a22b3}
+dialog h2{font-size:24px;margin-bottom:12px}
+dialog h3{font-size:17px;margin:20px 0 8px}
+dialog p,dialog li{margin:0 0 8px}
+dialog ol{padding-left:1.4em}
+.pick{display:grid;gap:10px}
+dialog button{background:#eeecf4}
+dialog .main{background:var(--blue);color:var(--w);width:100%;margin-top:16px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{min-height:44px;padding:6px 14px}
+.opts [aria-pressed=true]{background:var(--ink);color:var(--w)}
+.pl{display:flex;gap:8px;margin-bottom:8px}
+input,textarea{font:inherit;width:100%;border:2px solid #bdb9cb;border-radius:12px;padding:10px 12px;background:var(--w);color:var(--ink)}
+.rank{display:flex;justify-content:space-between;padding:10px 0;border-bottom:2px solid #eceaf2;font-weight:800}
+.rank span{overflow-wrap:anywhere}
+
+/* 部屋で遊ぶ画面 */
+#home{max-width:460px;min-height:100%;margin:auto;padding:24px 20px;display:grid;align-content:center;gap:14px}
+#home h1{font-size:clamp(30px,9vw,40px);text-align:center}
+#art svg{display:block;width:min(44vw,26vh,200px);margin:auto}
+#home p{margin:0;text-align:center;text-wrap:balance}
+#home label{font-weight:800}
+#home .go{background:var(--blue);color:var(--w);min-height:58px;font-size:19px}
+.join{display:flex;gap:8px}.join button{flex:none}
+#code{text-transform:uppercase;font-weight:800}
+#err{color:#a30f14;font-weight:800;min-height:1.5em}
+#home a{color:var(--ink);font-weight:800}
+#net{background:var(--ink);color:var(--w);text-align:center;font-weight:800;padding:8px;position:fixed;inset:0 0 auto;z-index:5}
+#card.wait{cursor:default}
+#buzz{min-height:34px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#buzz span{background:var(--y);color:var(--ink);border-radius:10px;padding:4px 12px;font-weight:800}
+#buzz .f{background:var(--red);color:var(--w)}
+#qr{display:block;width:210px;height:210px;margin:0 auto 8px;image-rendering:pixelated}
+.code{font-size:36px;text-align:center;letter-spacing:.08em}
+fieldset{border:0;margin:0;padding:0}
+#act p{grid-column:1/-1;margin:0;text-align:center;font-weight:800}
+#time{color:var(--ink)}
+#buzz{margin-bottom:10px}
+#bind{margin-bottom:6px}
+dialog p{text-wrap:pretty}

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffd21f">
+<title>カタカナなしお題</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="net" hidden>つなぎ直しています…</div>
+<main id="home">
+<div id="art"></div>
+<h1>カタカナなしお題</h1>
+<p>カタカナ語を使わずに説明して、当ててもらおう。</p>
+<label for="name">あなたの名前</label><input id="name" maxlength="12" autocomplete="nickname">
+<button class="go" id="make">部屋を作る</button>
+<label for="code">部屋番号を持っている人</label>
+<div class="join"><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="6文字"><button id="enter">入る</button></div>
+<p id="err" role="alert"></p>
+<p><a href="solo.html">1台のスマホを回して遊ぶ</a></p>
+</main>
+<main id="app" hidden>
+<header><h1>カタカナなしお題</h1><button id="undo">戻す</button><button id="rule">遊び方</button><button id="room">部屋</button></header>
+<div id="scores" aria-label="得点"></div>
+<button id="card"></button>
+<div id="act"></div>
+</main>
+<dialog id="dPick"><h2 id="pickT"></h2><div class="pick" id="pickL"></div></dialog>
+<dialog id="dWin"><h2 id="winT"></h2><div id="winL"></div><button class="main" id="again">得点を0にしてもう一度</button><button id="cont" style="width:100%;margin-top:10px">このまま続ける</button></dialog>
+<dialog id="dRule"><h2>遊び方</h2>
+<ol><li>全員が自分のスマホで同じ部屋に入ります。</li><li>順番が来た人のスマホにだけお題が出ます。カードをタップすると始まります。</li><li>カタカナ語を使わずに説明します。お題の一部を言うのもなしです。</li><li>ほかの人は、わかったら「わかった！」を押して答えを言います。回答は1つのお題につき1人1回です。</li><li>当たったら、説明した人が「正解」を押して当てた人を選びます。2人に1点ずつ入ります。</li><li>カタカナ語が聞こえたら「カタカナ言った！」を押します。説明した人が認めて気づいた人を選ぶと、1点移ります。</li><li>目標の点に先に届いた人の勝ちです。</li></ol>
+<p>説明する人がいなくなったときは、上の名前をタップすると代われます。</p>
+<button class="main" data-close>閉じる</button></dialog>
+<dialog id="dRoom"><h2>部屋</h2>
+<canvas id="qr" width="10" height="10" aria-label="招待用のコード"></canvas>
+<div class="big code" id="rc"></div><p style="text-align:center">読み取るか、部屋番号を入れると参加できます。</p>
+<button id="share" style="width:100%">招待リンクを送る</button>
+<h3>参加している人</h3><div id="mem"></div>
+<fieldset id="cfg">
+<h3>ジャンル</h3><div class="opts" id="oG"></div>
+<h3>難しさ</h3><div class="opts" id="oD"></div>
+<h3>制限時間</h3><div class="opts" id="oT"></div>
+<h3>縛り（話し方の指定）</h3><div class="opts" id="oB"></div>
+<h3>目標の点</h3><div class="opts" id="oW"></div>
+<h3><label for="mine">自分のお題（1行に1つ）</label></h3><textarea id="mine" rows="4" maxlength="5000" placeholder="ボードゲーム"></textarea>
+<p id="left"></p></fieldset>
+<p id="notHost">お題や時間の設定は、部屋を作った人が変えられます。</p>
+<button class="main" data-close>閉じる</button><button id="leave" style="width:100%;margin-top:10px">部屋を出る</button></dialog>
+<script src="words.js"></script>
+<script src="mqtt.min.js"></script>
+<script src="qrcode.js"></script>
+<script src="room.js"></script>
+</body>
+</html>

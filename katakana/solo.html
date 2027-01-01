@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<title>カタカナなしお題（1台用）</title>
+<meta name="claude:search" content="カタカナ語を使わずにお題を説明して当ててもらうパーティーゲームの出題アプリ。カードをめくるとカタカナのお題が出て、制限時間、縛り、得点を管理できる。黄色い画面に白い大きなカード。カタカナーシ風、ワード当てゲーム、ボードゲーム。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{color-scheme:light;--y:#ffd21f;--ink:#1b1a22;--blue:#2340d9;--red:#e0262b;--w:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--y);color:var(--ink);font:500 16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-weight:400;line-height:1.15;margin:0}
+button{font:inherit;font-weight:800;color:inherit;border:0;border-radius:14px;min-height:48px;padding:8px 14px;background:var(--w);cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.4}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{min-height:100%;height:100%;max-width:620px;margin:auto;padding:12px 16px 16px;display:grid;grid-template-rows:auto auto minmax(300px,1fr) auto;gap:12px}
+header{display:flex;align-items:center;gap:8px}
+header h1{font-size:clamp(15px,4.6vw,24px);flex:1;white-space:nowrap}
+header button{min-height:44px;font-size:14px;padding:6px 9px;flex:none}
+#scores{display:flex;gap:8px;overflow-x:auto;padding:3px}
+#scores button{flex:none;display:flex;gap:8px;align-items:center;min-height:44px;padding:4px 14px;background:#ffe77d;max-width:180px}
+#scores span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#scores b{font-size:20px}
+#scores .on{background:var(--ink);color:var(--w)}
+</style>
+<main id="app">
+<header><h1>カタカナなしお題</h1><button id="undo">戻す</button><button id="rule">遊び方</button><button id="set">設定</button></header>
+<div id="scores" aria-label="得点"></div>
+<style>
+#card{width:100%;height:100%;border-radius:28px;padding:18px;background:var(--w);box-shadow:0 8px 0 #d9a800;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;text-align:center;container-type:inline-size;overflow:hidden}
+#card.back{background:var(--blue);color:var(--w);box-shadow:0 8px 0 #152a9c}
+#card svg{width:min(62cqw,250px);max-height:32vh}
+#who{font-size:24px;overflow-wrap:anywhere}
+#word{font-size:min(76px,calc(92cqw / var(--n,6)));white-space:nowrap}
+#bind{background:var(--red);color:var(--w);border-radius:12px;padding:6px 16px;font-weight:800;font-size:18px}
+#card small{font-size:14px;font-weight:500}
+#time{width:100%;height:30px;border-radius:15px;background:#eceaf2;position:relative;overflow:hidden;font-weight:800;line-height:30px}
+#time i{position:absolute;inset:0;background:var(--y);transform-origin:left}
+#time.low i{background:#ff9b9d}
+#time span{position:relative}
+#act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+#act .ok{background:var(--blue);color:var(--w);grid-column:1/-1;min-height:60px;font-size:20px}
+#act .ng{background:var(--red);color:var(--w)}
+</style>
+<button id="card" aria-live="polite"></button>
+<div id="act"></div>
+</main>
+
+<style>
+dialog{border:0;border-radius:24px;padding:20px;width:min(560px,calc(100vw - 24px));max-height:calc(100% - 24px);background:var(--w);color:var(--ink);overflow:auto}
+dialog::backdrop{background:#1b1a22b3}
+dialog h2{font-size:24px;margin-bottom:12px}
+dialog h3{font-size:17px;margin:20px 0 8px}
+dialog p,dialog li{margin:0 0 8px}
+dialog ol{padding-left:1.4em}
+.pick{display:grid;gap:10px}
+dialog button{background:#eeecf4}
+dialog .main{background:var(--blue);color:var(--w);width:100%;margin-top:16px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{min-height:44px;padding:6px 14px}
+.opts [aria-pressed=true]{background:var(--ink);color:var(--w)}
+.pl{display:flex;gap:8px;margin-bottom:8px}
+input,textarea{font:inherit;width:100%;border:2px solid #bdb9cb;border-radius:12px;padding:10px 12px;background:var(--w);color:var(--ink)}
+.rank{display:flex;justify-content:space-between;padding:10px 0;border-bottom:2px solid #eceaf2;font-weight:800}
+.rank span{overflow-wrap:anywhere}
+</style>
+<dialog id="dPick"><h2 id="pickT"></h2><div class="pick" id="pickL"></div></dialog>
+<dialog id="dWin"><h2 id="winT"></h2><div id="winL"></div><button class="main" id="again">得点を0にしてもう一度</button><button id="cont" style="width:100%;margin-top:10px">このまま続ける</button></dialog>
+<dialog id="dRule"><h2>遊び方</h2>
+<ol><li>説明する人だけがカードをタップして、お題を見ます。</li><li>カタカナ語を使わずに、お題を説明します。お題の一部を言うのもなしです。</li><li>ほかの人は、わかったらいつでも答えられます。回答は1つのお題につき1人1回です。</li><li>当たったら「正解」を押して、当てた人を選びます。当てた人と説明した人に1点ずつ入ります。</li><li>説明中にカタカナ語が出たら「カタカナ言った」を押して、気づいた人を選びます。説明した人から1点もらえます。</li><li>目標の点に先に届いた人の勝ちです。</li></ol>
+<p>カードをもう一度タップするとお題を隠せます。名前をタップすると、説明する人を変えられます。</p>
+<button class="main" data-close>閉じる</button></dialog>
+<dialog id="dSet"><h2>設定</h2>
+<h3>参加する人</h3><div id="pls"></div><button id="addP">人を増やす</button><p style="font-size:14px;margin-top:8px">1人以下にすると、得点なしの出題だけになります。</p>
+<h3>ジャンル</h3><div class="opts" id="oG"></div>
+<h3>難しさ</h3><div class="opts" id="oD"></div>
+<h3>制限時間</h3><div class="opts" id="oT"></div>
+<h3>縛り（話し方の指定）</h3><div class="opts" id="oB"></div>
+<h3>目標の点</h3><div class="opts" id="oW"></div>
+<h3><label for="mine">自分のお題（1行に1つ）</label></h3><textarea id="mine" rows="4" placeholder="ボードゲーム"></textarea>
+<p id="left" style="margin-top:12px"></p>
+<div class="opts"><button id="rsU">出たお題を山に戻す</button><button id="rsS">得点を0にする</button></div>
+<p style="margin-top:12px"><a href="./">それぞれのスマホで遊ぶ（部屋を作る）</a></p><button class="main" data-close>これで遊ぶ</button></dialog>
+
+<script src="words.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='nokatakana1';
+let S={pl:[{n:'プレイヤー1',s:0},{n:'プレイヤー2',s:0},{n:'プレイヤー3',s:0}],turn:0,g:Object.keys(W),d:'どちらも',t:60,b:'ときどき',goal:10,mine:'',used:[],word:'',bind:'',open:false,seen:false,rest:60,last:'',hist:[]};
+const load=o=>{if(o&&Array.isArray(o.pl)&&Array.isArray(o.g))S={...S,...o}};
+try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const scoring=()=>S.pl.length>1;
+const pool=()=>{
+  const r=[];
+  for(const g of S.g)if(W[g])W[g].forEach((t,i)=>{if(S.d==='どちらも'||(S.d==='やさしい')===(i===0))r.push(...t.split(' '))});
+  if(S.g.includes('自分のお題'))r.push(...S.mine.split('\n').map(x=>x.trim()).filter(Boolean));
+  return [...new Set(r)];
+};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function draw(){
+  let p=pool();
+  if(!p.length){S.g=Object.keys(W);p=pool()}
+  let q=p.filter(w=>!S.used.includes(w));
+  if(!q.length){S.used=S.used.filter(w=>!p.includes(w));q=p.length>1?p.filter(w=>w!==S.word):p}
+  S.word=rnd(q);S.used.push(S.word);
+  S.bind=S.b==='毎回'||(S.b==='ときどき'&&Math.random()<.34)?rnd(B):'';
+  S.open=S.seen=false;S.rest=S.t;end=0;
+}
+// 残り時間
+let end=0,ac=null;
+function beep(){
+  try{navigator.vibrate?.([200,100,300])}catch(e){}
+  if(!ac)return;
+  [0,.22,.44].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=780;o.connect(g).connect(ac.destination);g.gain.setValueAtTime(.2,ac.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d+.18);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.2)});
+}
+function clock(){
+  const t=$('time');if(!t)return;
+  const r=Math.max(0,S.rest);
+  t.className=r<=10?'low':'';
+  t.firstElementChild.style.transform=`scaleX(${r/S.t})`;
+  const s=r>0?'残り'+Math.ceil(r)+'秒':'時間切れ';
+  if(t.lastElementChild.textContent!==s)t.lastElementChild.textContent=s;
+}
+setInterval(()=>{
+  if(!S.seen||!S.t||!end||S.rest<=0)return;
+  S.rest=(end-Date.now())/1000;
+  if(S.rest<=0){S.rest=0;beep();save()}
+  clock();
+},200);
+const face=`<svg viewBox="0 0 240 200" aria-hidden="true"><path d="M40 14h160a30 30 0 0 1 30 30v84a30 30 0 0 1-30 30h-78l-42 36 4-36H40a30 30 0 0 1-30-30V44a30 30 0 0 1 30-30z" fill="#152a9c" transform="translate(5 6)"/><path d="M40 10h160a30 30 0 0 1 30 30v84a30 30 0 0 1-30 30h-78l-42 36 4-36H40a30 30 0 0 1-30-30V40a30 30 0 0 1 30-30z" fill="#ffd21f"/><circle cx="76" cy="62" r="17" fill="#fff"/><circle cx="164" cy="62" r="17" fill="#fff"/><circle cx="81" cy="64" r="9" fill="#1b1a22"/><circle cx="159" cy="64" r="9" fill="#1b1a22"/><path d="M58 36l30 6M182 36l-30 6" stroke="#1b1a22" stroke-width="7" stroke-linecap="round"/><circle cx="48" cy="92" r="11" fill="#ff9a5c"/><circle cx="192" cy="92" r="11" fill="#ff9a5c"/><ellipse cx="120" cy="110" rx="34" ry="22" fill="#8d1519"/><path d="M78 88l84 44M162 88l-84 44" stroke="#9f9bb0" stroke-width="20"/><path d="M78 86l84 44M162 86l-84 44" stroke="#fff" stroke-width="18"/></svg>`;
+function show(){
+  S.turn=S.pl.length?S.turn%S.pl.length:0;
+  const me=S.pl[S.turn],c=$('card');
+  $('scores').hidden=!scoring();
+  $('scores').innerHTML=S.pl.map((p,i)=>`<button data-i="${i}" class="${i===S.turn?'on':''}"><span>${esc(p.n)}</span><b>${p.s}</b></button>`).join('');
+  $('scores').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'});
+  c.className=S.open?'':'back';
+  const timer=S.t?'<div id="time"><i></i><span></span></div>':'<div></div>';
+  if(S.open){
+    c.innerHTML=timer+`<div class="big" id="word"></div><div>${S.bind?`<div id="bind">${S.bind}</div>`:''}<small>タップで隠す</small></div>`;
+    $('word').textContent=S.word;$('word').style.setProperty('--n',Math.max(4,[...S.word].length+.3));
+  }else{
+    const nm=scoring()?esc(me.n):'説明する人';
+    c.innerHTML=(S.seen?timer:`<small>${S.last?'さっきのお題：'+esc(S.last):'ほかの人は見ないでね'}</small>`)+face+`<div><div class="big" id="who">${nm}の番</div>タップでお題を見る</div>`;
+  }
+  if(S.t)clock();
+  $('act').innerHTML=S.seen?'<button class="ok" data-a="ok">正解</button><button class="ng" data-a="ng">カタカナ言った</button><button data-a="skip">パス</button>':'<button data-a="redraw" style="grid-column:1/-1">お題を引き直す</button>';
+  $('undo').disabled=!S.hist.length;
+  save();
+}
+const snap=()=>{S.hist.push({s:S.pl.map(p=>p.s),turn:S.turn,word:S.word,bind:S.bind,rest:S.rest,last:S.last});S.hist=S.hist.slice(-20)};
+function next(){
+  S.last=S.word;if(scoring())S.turn=(S.turn+1)%S.pl.length;
+  const win=S.goal&&scoring()&&S.pl.some(p=>p.s>=S.goal);
+  draw();show();
+  if(win){
+    const r=[...S.pl].sort((a,b)=>b.s-a.s),top=r.filter(p=>p.s===r[0].s);
+    $('winT').textContent=top.map(p=>p.n).join('と')+(top.length>1?'の同点優勝':'の勝ち');
+    $('winL').innerHTML=r.map(p=>`<div class="rank"><span>${esc(p.n)}</span><b>${p.s}点</b></div>`).join('');
+    $('dWin').showModal();
+  }
+}
+function pick(title,fn){
+  $('pickT').textContent=title;
+  $('pickL').innerHTML=S.pl.map((p,i)=>i===S.turn?'':`<button data-i="${i}">${esc(p.n)}</button>`).join('')+'<button data-i="-1" style="background:none;color:#5c586b">やめる</button>';
+  $('pickL').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('dPick').close();const i=+b.dataset.i;if(i>=0){snap();fn(i);next()}};
+  $('dPick').showModal();
+}
+$('card').onclick=()=>{
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+  S.open=!S.open;
+  if(!S.seen){S.seen=true;end=Date.now()+S.rest*1000}
+  show();
+};
+$('act').onclick=e=>{
+  const a=e.target.closest('button')?.dataset.a;if(!a)return;
+  if(a==='redraw'){draw();return show()}
+  if(a==='skip'||!scoring()){snap();return next()}
+  if(a==='ok')pick('だれが当てた？',i=>{S.pl[i].s++;S.pl[S.turn].s++});
+  if(a==='ng')pick('だれが気づいた？',i=>{S.pl[i].s++;S.pl[S.turn].s=Math.max(0,S.pl[S.turn].s-1)});
+};
+$('undo').onclick=()=>{
+  const h=S.hist.pop();if(!h)return;
+  S.pl.forEach((p,i)=>p.s=h.s[i]??p.s);
+  Object.assign(S,{turn:h.turn,word:h.word,bind:h.bind,last:h.last,rest:h.rest,open:false,seen:true});
+  end=Date.now()+S.rest*1000;show();
+};
+$('scores').onclick=e=>{const b=e.target.closest('button');if(!b||+b.dataset.i===S.turn)return;S.turn=+b.dataset.i;S.open=false;if(S.seen)draw();show()};
+// 設定
+let paused=0;
+const opts=(id,list,cur,fn)=>{$(id).innerHTML=list.map(([l,v],i)=>`<button data-i="${i}" aria-pressed="${cur(v)}">${l}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b){fn(list[b.dataset.i][1]);setup()}}};
+const count=()=>{const p=pool();$('left').textContent=p.length?`今の設定のお題は${p.length}個、まだ出ていないのは${p.filter(w=>!S.used.includes(w)).length}個です。`:'お題がありません。ジャンルを選ぶか、自分のお題を書いてください。'};
+function names(){$('pls').innerHTML=S.pl.map((p,i)=>`<div class="pl"><input id="p${i}" data-i="${i}" maxlength="12" aria-label="${i+1}人目の名前" value="${esc(p.n)}"><button data-i="${i}">外す</button></div>`).join('')}
+let dirty=false;
+function setup(){
+  const one=k=>v=>{S[k]=v;dirty=true};
+  opts('oG',[...Object.keys(W),'自分のお題'].map(x=>[x,x]),v=>S.g.includes(v),v=>{S.g=S.g.includes(v)?S.g.filter(x=>x!==v):[...S.g,v];dirty=true});
+  opts('oD',['やさしい','むずかしい','どちらも'].map(x=>[x,x]),v=>S.d===v,one('d'));
+  opts('oT',[['なし',0],['30秒',30],['60秒',60],['90秒',90],['2分',120]],v=>S.t===v,one('t'));
+  opts('oB',['なし','ときどき','毎回'].map(x=>[x,x]),v=>S.b===v,one('b'));
+  opts('oW',[['なし',0],['5点',5],['10点',10],['15点',15]],v=>S.goal===v,v=>{S.goal=v});
+  count();save();
+}
+const pause=()=>{paused=S.seen&&end&&S.rest>0;end=0};
+const resume=()=>{if(paused&&S.seen)end=Date.now()+S.rest*1000;paused=0};
+$('set').onclick=()=>{pause();dirty=false;S.open=false;show();names();$('mine').value=S.mine;setup();$('dSet').showModal()};
+$('dSet').addEventListener('close',()=>{S.pl.forEach((p,i)=>{p.n=p.n.trim()||'プレイヤー'+(i+1)});if(dirty)draw();else resume();show()});
+$('rule').onclick=()=>{pause();S.open=false;show();$('dRule').showModal()};
+$('dRule').addEventListener('close',()=>{resume();show()});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('pls').oninput=e=>{S.pl[e.target.dataset.i].n=e.target.value;save()};
+$('pls').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;S.pl.splice(i,1);if(i<S.turn)S.turn--;S.hist=[];dirty=true;names();save()};
+$('addP').onclick=()=>{S.pl.push({n:'プレイヤー'+(S.pl.length+1),s:0});S.hist=[];names();save()};
+$('mine').oninput=e=>{S.mine=e.target.value;if(S.mine.trim()&&!S.g.includes('自分のお題'))S.g.push('自分のお題');dirty=true;setup()};
+$('rsU').onclick=()=>{S.used=[S.word];count();save()};
+const zero=()=>{S.pl.forEach(p=>p.s=0);S.hist=[];save()};
+$('rsS').onclick=()=>{zero();$('rsS').textContent='0にしました';setTimeout(()=>$('rsS').textContent='得点を0にする',1500);show()};
+$('again').onclick=()=>{zero();S.last='';$('dWin').close();show()};
+$('cont').onclick=()=>{S.goal=0;$('dWin').close();show()};
+const start=d=>{load(d);if(!S.word)draw();S.open=false;if(S.seen&&S.t)end=Date.now()+S.rest*1000;show()};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
