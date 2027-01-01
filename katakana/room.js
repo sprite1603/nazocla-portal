@@ -1,6 +1,6 @@
 // 部屋の同期。状態は公開MQTTブローカーの保持メッセージに置く(部屋番号から作った鍵で暗号化、12時間で失効)。
 {
-const BROKERS={A:'wss://broker.emqx.io:8084/mqtt',B:'wss://broker.hivemq.com:8884/mqtt',C:'wss://test.mosquitto.org:8081/mqtt'};
+const BROKERS={A:'wss://broker.emqx.io:8084/mqtt',B:'wss://broker.hivemq.com:8884/mqtt',C:'wss://test.mosquitto.org:8081/mqtt',D:'wss://mqtt.eclipseprojects.io:443/mqtt'};
 const TTL=12*3600,ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',MY='自分のお題';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const get=(k,s=localStorage)=>{try{return s.getItem(k)}catch(e){return null}},put=(k,v,s=localStorage)=>{try{s.setItem(k,v)}catch(e){}};
@@ -61,7 +61,9 @@ const connect=url=>new Promise((ok,ng)=>{
 async function enter(c0,name){
   const create=!c0;
   if(create){
-    for(const k in BROKERS){try{cl=await connect(BROKERS[k]);code=k+rstr(5);break}catch(e){}}
+    // 同時につなぎ、最初につながったところを使う。どれを使うかは部屋番号の1文字目で伝わる
+    let won=false;
+    await Promise.any(Object.keys(BROKERS).map(k=>connect(BROKERS[k]).then(c=>{if(won)return c.end(true);won=true;cl=c;code=k+rstr(5)}))).catch(()=>{});
     if(!cl)throw '通信できませんでした。電波を確認して、もう一度押してください。';
   }else{
     if(!BROKERS[c0[0]]||c0.length!==6)throw '部屋番号が違うようです。';
