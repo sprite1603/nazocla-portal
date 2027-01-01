@@ -87,7 +87,7 @@ async function enter(c0,name){
   const rm=room={id:await derive(code),v:0,queue:[],kick:null};
   const old=(get('nk_j')||'').split(':'),j0=(old[0]===code+me&&+old[1])||Date.now();
   if(create){
-    R={rev:1,by:me,host:me,turn:me,s:{},used:[],hist:[],q:0,win:0,msg:'',cfg:{g:Object.keys(W),d:'どちらも',t:60,b:'ときどき',goal:10,mine:''}};
+    R={rev:1,by:me,host:me,turn:me,s:{},used:[],hist:[],q:0,win:0,msg:'',cfg:{g:Object.keys(W),d:'むずかしい',t:60,b:'ときどき',goal:10,mine:''}};
     draw(R);
   }else{
     let j;try{j=await post(rm,[])}catch(e){throw NG}
@@ -112,12 +112,12 @@ function quit(msg=''){
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const pool=c=>{
   const r=[];
-  for(const g of c.g)if(W[g])W[g].forEach((t,i)=>{if(c.d==='どちらも'||(c.d==='やさしい')===(i===0))r.push(...t.split(' '))});
+  for(const g of c.g)if(W[g])W[g].forEach((t,i)=>{if(c.d==='全部'||LV[i]===c.d)r.push(...t.split(' '))});
   if(c.g.includes(MY))r.push(...c.mine.split('\n').map(x=>x.trim()).filter(Boolean));
   return [...new Set(r)];
 };
 function draw(r){
-  let p=pool(r.cfg);if(!p.length)p=pool({g:Object.keys(W),d:'どちらも',mine:''});
+  let p=pool(r.cfg);if(!p.length)p=pool({g:Object.keys(W),d:'全部',mine:''});
   let q=p.filter(w=>!r.used.includes(w));
   if(!q.length){r.used=r.used.filter(w=>!p.includes(w));q=p.length>1?p.filter(w=>w!==r.word):p}
   r.word=rnd(q);r.used.push(r.word);
@@ -225,7 +225,7 @@ const opts=(id,list,cur,fn)=>{$(id).innerHTML=list.map(([l,v],i)=>`<button data-
 function setup(){
   const one=(id,k,l)=>opts(id,l.map(x=>Array.isArray(x)?x:[x,x]),v=>C[k]===v,v=>C[k]=v);
   opts('oG',[...Object.keys(W),MY].map(x=>[x,x]),v=>C.g.includes(v),v=>{C.g=C.g.includes(v)?C.g.filter(x=>x!==v):[...C.g,v]});
-  one('oD','d',['やさしい','むずかしい','どちらも']);
+  one('oD','d',[...LV,'全部']);
   one('oT','t',[['なし',0],['30秒',30],['60秒',60],['90秒',90],['2分',120]]);
   one('oB','b',['なし','ときどき','毎回']);
   one('oW','goal',[['なし',0],['5点',5],['10点',10],['15点',15]]);

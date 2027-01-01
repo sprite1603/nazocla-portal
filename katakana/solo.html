@@ -91,19 +91,19 @@ input,textarea{font:inherit;width:100%;border:2px solid #bdb9cb;border-radius:12
 <div class="opts"><button id="rsU">出たお題を山に戻す</button><button id="rsS">得点を0にする</button></div>
 <p style="margin-top:12px"><a href="./">それぞれのスマホで遊ぶ（部屋を作る）</a></p><button class="main" data-close>これで遊ぶ</button></dialog>
 
-<script src="words.js"></script>
+<script src="words.js?2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const KEY='nokatakana1';
-let S={pl:[{n:'プレイヤー1',s:0},{n:'プレイヤー2',s:0},{n:'プレイヤー3',s:0}],turn:0,g:Object.keys(W),d:'どちらも',t:60,b:'ときどき',goal:10,mine:'',used:[],word:'',bind:'',open:false,seen:false,rest:60,last:'',hist:[]};
-const load=o=>{if(o&&Array.isArray(o.pl)&&Array.isArray(o.g))S={...S,...o}};
+let S={pl:[{n:'プレイヤー1',s:0},{n:'プレイヤー2',s:0},{n:'プレイヤー3',s:0}],turn:0,g:Object.keys(W),d:'むずかしい',t:60,b:'ときどき',goal:10,mine:'',used:[],word:'',bind:'',open:false,seen:false,rest:60,last:'',hist:[]};
+const load=o=>{if(o&&Array.isArray(o.pl)&&Array.isArray(o.g))S={...S,...o};if(S.d==='どちらも')S.d='むずかしい'};
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const scoring=()=>S.pl.length>1;
 const pool=()=>{
   const r=[];
-  for(const g of S.g)if(W[g])W[g].forEach((t,i)=>{if(S.d==='どちらも'||(S.d==='やさしい')===(i===0))r.push(...t.split(' '))});
+  for(const g of S.g)if(W[g])W[g].forEach((t,i)=>{if(S.d==='全部'||LV[i]===S.d)r.push(...t.split(' '))});
   if(S.g.includes('自分のお題'))r.push(...S.mine.split('\n').map(x=>x.trim()).filter(Boolean));
   return [...new Set(r)];
 };
@@ -206,7 +206,7 @@ let dirty=false;
 function setup(){
   const one=k=>v=>{S[k]=v;dirty=true};
   opts('oG',[...Object.keys(W),'自分のお題'].map(x=>[x,x]),v=>S.g.includes(v),v=>{S.g=S.g.includes(v)?S.g.filter(x=>x!==v):[...S.g,v];dirty=true});
-  opts('oD',['やさしい','むずかしい','どちらも'].map(x=>[x,x]),v=>S.d===v,one('d'));
+  opts('oD',[...LV,'全部'].map(x=>[x,x]),v=>S.d===v,one('d'));
   opts('oT',[['なし',0],['30秒',30],['60秒',60],['90秒',90],['2分',120]],v=>S.t===v,one('t'));
   opts('oB',['なし','ときどき','毎回'].map(x=>[x,x]),v=>S.b===v,one('b'));
   opts('oW',[['なし',0],['5点',5],['10点',10],['15点',15]],v=>S.goal===v,v=>{S.goal=v});
