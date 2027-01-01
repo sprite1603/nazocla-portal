@@ -151,6 +151,7 @@ function doPost(e) {
   try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: "bad_json" }); }
   // 読み取り(data・login)はロックを待たずに返す。書き込み中の別操作に足止めされない。
   try {
+    if (b.action === "kt") return json_(kt_(b));
     if (b.action === "data") { const fr = b.fresh === 1, s = snapshot_(fr), a = verifyRead_(b.u, b.passHash, fr); if (a) privRead_(s, a); return json_(s); }
     if (b.action === "login") { const a = verifyRead_(b.u, b.passHash, false); return json_(a ? { ok: true, name: a.m } : { ok: false, error: "invalid_login" }); }
   } catch (err) { return json_({ ok: false, error: "server_error", message: String(err) }); }

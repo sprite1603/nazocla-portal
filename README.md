@@ -3,7 +3,7 @@
 ボードゲーム部用のレーティング・戦績サイトです。画面は GitHub Pages、データは Google スプレッドシート(Google Apps Script 経由)に保存されます。
 
 - `index.html` / `config.js` … GitHub Pages で公開されるサイト本体
-- `katakana/` … カタカナなしお題(部屋を作って各自のスマホで遊ぶゲーム。`solo.html` は1台用)。ポータルとは独立していて、同期には公開MQTTブローカーを使います
+- `katakana/` … カタカナなしお題(部屋を作って各自のスマホで遊ぶゲーム。`solo.html` は1台用)。ポータルとは独立していて、同期には開発用 Apps Script の `dev/gas/Katakana.gs` を使います(スプレッドシートには書きません)
 - `gas/Code.gs` … スプレッドシートに紐づける Apps Script (API)。`gas/` を変更して push すると GitHub Actions が自動でデプロイします
 
 ## セットアップ(最初の1回)
