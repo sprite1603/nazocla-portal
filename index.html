@@ -863,7 +863,7 @@ function renderAchAll(){const box=$("#achall");if(!box)return;const rows=achAllR
 const out=members.filter(m=>m.name&&!isAdminAcct(m.name)).map(m=>{const kws=new Set(all.filter(x=>x[0]===m.name).map(x=>x[1])),st=achStats(m.name,m.owned||[],kws);
 const got=rows.filter(r=>(r.k==="kw"?st.kw.has(r.t):r.k==="kiri"?st.kiri.has(r.n):r.k==="tag"?(st.tg[r.t]||0)>=r.n:({owned:st.owned,made:st.made,rx:st.rx}[r.k]>=r.n)));
 return'<div class="card" style="margin-bottom:8px"><div class="mcard" style="margin-bottom:6px">'+avatarHTML(m.name,"ic")+'<div style="min-width:0"><b>'+esc(m.name)+'</b><p style="margin:0;font-size:.75rem;color:var(--mute)">獲得 '+got.length+' / '+rows.length+'</p></div></div>'
-+(got.length?'<div style="display:flex;flex-wrap:wrap;gap:4px">'+got.map(r=>'<span style="font-size:.74rem;padding:3px 8px;border-radius:999px;border:1px solid var(--line)">'+esc(r.ic||"🏅")+' '+esc(r.nm)+'</span>').join("")+'</div>':'<p style="margin:0;font-size:.78rem;color:var(--mute)">まだありません</p>')+'</div>';}).join("");
++(got.length?'<div style="display:flex;flex-wrap:wrap;gap:4px">'+got.map(r=>'<span style="font-size:.74rem;padding:3px 8px;border-radius:999px;border:1px solid var(--line)">'+(/^<img\b/i.test(r.ic)?r.ic:esc(r.ic||"🏅"))+' '+esc(r.nm)+'</span>').join("")+'</div>':'<p style="margin:0;font-size:.78rem;color:var(--mute)">まだありません</p>')+'</div>';}).join("");
 box.innerHTML='<div style="font-size:.95rem;font-weight:800;margin-bottom:8px">🏆 みんなの実績(管理者用)</div>'+out+'<p style="font-size:.7rem;color:var(--mute);line-height:1.5;margin:6px 0 0">※匿名で投稿した分は、本人以外には数えられないため、「キリ番の投稿」は少なく出ることがあります。</p>';}
 function renderAch(me,owned){const box=$("#achcard");if(!box)return;const s=achStats(me,owned);
 const KINDS={owned:s.owned,made:s.made,rx:s.rx};
