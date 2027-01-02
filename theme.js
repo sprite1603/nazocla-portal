@@ -6,8 +6,8 @@ var K="dev_theme2",KM="dev_mode",css=document.getElementById("dev-css"),cur={hex
 function autoOn(hex){var n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;return(0.299*r+0.587*g+0.114*b)>150?"#161616":"#ffffff";}
 function paint(){
   var r=document.documentElement;
-  if(!cur){if(css)css.disabled=true;r.removeAttribute("data-dm");}
-  else{if(css)css.disabled=false;r.style.setProperty("--nc",cur.hex);r.style.setProperty("--nc-on",cur.on);if(dark)r.setAttribute("data-dm","dark");else r.removeAttribute("data-dm");}
+  if(!cur){if(css)css.disabled=true;r.removeAttribute("data-dm");r.removeAttribute("data-rb");}
+  else{if(css)css.disabled=false;r.style.setProperty("--nc",cur.hex);r.style.setProperty("--nc-on",cur.on);if(dark)r.setAttribute("data-dm","dark");else r.removeAttribute("data-dm");if(cur.rb)r.setAttribute("data-rb","1");else r.removeAttribute("data-rb");}
   var sw=document.getElementById("dmsw");if(sw){sw.checked=dark;sw.disabled=!cur;}
   var n=document.getElementById("dmnote");if(n)n.textContent=!cur?"「元」の配色のあいだは、ライト/ダークの切り替えは使えません":"";
 }
@@ -16,6 +16,7 @@ window.devSetPalette=function(list){var ok=(list||[]).filter(function(c){return 
 window.devApplyTheme=function(name){
   var c;
   if(name==="orig")c=null;
+  else if(name==="rainbow")c={hex:"#ff5fd2",on:"#161616",rb:true};
   else if(/^#[0-9a-fA-F]{6}$/.test(name||""))c={hex:name,on:autoOn(name)};
   else{var f=pal.find(function(p){return p.name===name;})||pal.find(function(p){return p.name==="Cyan";})||pal[0];c={hex:f.hex,on:f.on};}
   cur=c;try{localStorage.setItem(K,c?JSON.stringify(c):"orig");}catch(e){}paint();

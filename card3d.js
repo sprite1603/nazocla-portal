@@ -16,10 +16,19 @@ st.textContent=".c3d-wrap{perspective:1100px;display:flex;justify-content:center
 +"#c3d-ovl .c3d{width:min(94vw,640px)}"
 +"#c3d-x{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;font-size:1.3rem;cursor:pointer;z-index:2}"
 +"#c3d-ovl .c3d-hint{color:#aab;position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0}";
+st.textContent+=".c3d-adm{margin:0 0 10px;padding:10px 14px;border-radius:16px;font-weight:800;font-size:.85rem;color:#161616;background:linear-gradient(90deg,#ff6b6b,#ffb347,#ffe66b,#7be07b,#5bc8ff,#9b8cff,#ff7ad9);text-align:center}"
++".c3d-car{display:flex;align-items:center;justify-content:space-between;gap:8px}"
++".c3d-car b{flex:1;text-align:center;font-size:1rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
++".c3d-nav{flex:none;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line,#999);background:var(--card2,#fff);color:var(--ink,#222);font-size:1.3rem;line-height:1;cursor:pointer;padding:0}"
++".c3d-dots{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:2px 0 4px}"
++".c3d-dot{width:9px;height:9px;border-radius:50%;border:0;padding:0;background:var(--line,#aaa);cursor:pointer}"
++".c3d-dot.on{background:var(--nc,#39f);transform:scale(1.3)}"
++".c3d-sl{animation:c3dsl .28s ease-out}@keyframes c3dsl{from{opacity:0;transform:translateX(var(--sx,20px))}to{opacity:1;transform:none}}";
 document.head.appendChild(st);
 
 // メンバーごとのカード面(dev/cards/<key>-f|b.webp)。未登録のメンバーは既定の card-front/back
 var FACE={"ひろき":"hiroki","ヒロ":"hiro","たか":"taka","カレン":"karen","はやと":"hayato","おぎの":"ogino","まゆ":"mayu","ひより":"hiyori","つーちゃん":"tsuchan"};
+function faceOf(n){return FACE[String(n||"").replace(/_dev$/,"")]||"";}
 function faceKey(){var n="";try{n=curMemberName()||"";}catch(e){}return FACE[n.replace(/_dev$/,"")]||"";}
 
 // カードを作って container に入れる。opts.onDouble: ダブルタップ時 / opts.zoom: ピンチ・ホイールで拡大縮小
@@ -32,7 +41,7 @@ function makeCard(container,opts){
   var fr=document.createElement("div");fr.className="c3d-f c3d-front";fr.style.transform="translateZ("+(T/2+0.5)+"px)";
   var sh=document.createElement("div");sh.className="c3d-shine";fr.appendChild(sh);
   var bk=document.createElement("div");bk.className="c3d-f c3d-back";bk.style.transform="rotateY(180deg) translateZ("+(T/2+0.5)+"px)";
-  var fk=faceKey();if(fk){fr.style.backgroundImage="url(cards/"+fk+"-f.webp?v=2)";bk.style.backgroundImage="url(cards/"+fk+"-b.webp?v=2)";}
+  var fk=opts.face!==undefined?opts.face:faceKey();if(fk){fr.style.backgroundImage="url(cards/"+fk+"-f.webp?v=2)";bk.style.backgroundImage="url(cards/"+fk+"-b.webp?v=2)";}
   el.appendChild(fr);el.appendChild(bk);
   var spin=opts.spin||0,vis=true,ry=-18,rx=8,vy=0,vx=0,sc=1,raf=0,ptr={},pd=0,moved=0,t0=0,lastTap=0,dragging=false,tx=0,ty=0,mid=null;
   function paint(){
@@ -84,15 +93,33 @@ function makeCard(container,opts){
   return {setScale:function(s){sc=s;paint();},getScale:function(){return sc;}};
 }
 
-function openOverlay(){
+function openOverlay(face){
   if(document.getElementById("c3d-ovl"))return;
   var o=document.createElement("div");o.id="c3d-ovl";document.body.appendChild(o);
   var x=document.createElement("button");x.id="c3d-x";x.type="button";x.setAttribute("aria-label","閉じる");x.textContent="✕";o.appendChild(x);
-  var api=makeCard(o,{zoom:true,pan:true,gestureHost:o,onDouble:function(){api.setScale(api.getScale()>1.3?1:2);}});
+  var api=makeCard(o,{face:face,zoom:true,pan:true,gestureHost:o,onDouble:function(){api.setScale(api.getScale()>1.3?1:2);}});
   var close=function(){o.remove();};x.onclick=close;
   x.addEventListener("pointerdown",function(e){e.stopPropagation();});
 }
 
+function buildCarousel(card,names){
+  var ban=document.createElement("div");ban.className="c3d-adm";ban.textContent="🛠 管理者ページ ・ メンバー全員のカードを見られます";card.appendChild(ban);
+  var bar=document.createElement("div");bar.className="c3d-car";
+  var pv=document.createElement("button");pv.type="button";pv.className="c3d-nav";pv.setAttribute("aria-label","前のメンバー");pv.textContent="‹";
+  var nx=document.createElement("button");nx.type="button";nx.className="c3d-nav";nx.setAttribute("aria-label","次のメンバー");nx.textContent="›";
+  var nm=document.createElement("b");bar.appendChild(pv);bar.appendChild(nm);bar.appendChild(nx);card.appendChild(bar);
+  var area=document.createElement("div");card.appendChild(area);
+  var dots=document.createElement("div");dots.className="c3d-dots";card.appendChild(dots);
+  var idx=0;
+  var dbtn=names.map(function(n,i){var d=document.createElement("button");d.type="button";d.className="c3d-dot";d.setAttribute("aria-label",n+"のカード");d.onclick=function(){go(i);};dots.appendChild(d);return d;});
+  function go(i){var dir=i>=idx?1:-1;idx=(i+names.length)%names.length;var n=names[idx],fk=faceOf(n);card._face=fk;
+    nm.textContent=n.replace(/_dev$/,"")+"  ("+(idx+1)+"/"+names.length+")";dbtn.forEach(function(d,k){d.classList.toggle("on",k===idx);});
+    area.innerHTML="";area.className="c3d-sl";area.style.setProperty("--sx",(dir*24)+"px");void area.offsetWidth;
+    makeCard(area,{face:fk,onDouble:function(){openOverlay(fk);},spin:0.35});}
+  pv.onclick=function(){go(idx-1);};nx.onclick=function(){go(idx+1);};
+  card.tabIndex=0;card.addEventListener("keydown",function(e){if(e.key==="ArrowLeft")go(idx-1);else if(e.key==="ArrowRight")go(idx+1);});
+  go(0);
+}
 function build(){
   var my=document.getElementById("my");
   if(!my||my.hidden||document.getElementById("c3d-card"))return;
@@ -101,11 +128,14 @@ function build(){
   var card=document.createElement("div");card.id="c3d-card";card.style.cssText="margin:0 0 14px;padding:0;background:none;border:0;box-shadow:none";
   var anchor=my.querySelector(".tools");
   if(anchor&&anchor.nextSibling)my.insertBefore(card,anchor.nextSibling);else my.appendChild(card);
-  makeCard(card,{onDouble:openOverlay,spin:0.35});
+  var adm=false;try{adm=isAdminAcct(me);}catch(e){}
+  var names=[];if(adm){try{names=members.filter(function(m){return m.name&&!isAdminAcct(m.name);}).map(function(m){return m.name;});}catch(e){}}
+  if(adm&&names.length){buildCarousel(card,names);}
+  else makeCard(card,{onDouble:function(){openOverlay();},spin:0.35});
   card.style.position="relative";
   var b=document.createElement("button");b.type="button";b.className="c3d-btn";b.setAttribute("aria-label","拡大して見る");
   b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 8v5M8 10.5h5"/></svg>';
-  b.onclick=openOverlay;card.appendChild(b);
+  var cur0=function(){return card._face;};b.onclick=function(){openOverlay(card._face);};card.appendChild(b);
 }
 new MutationObserver(build).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
 })();
