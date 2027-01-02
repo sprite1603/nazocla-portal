@@ -56,10 +56,9 @@ h2::after{content:"";flex:1;height:1px;background:var(--nc);margin-left:6px}
 
 #dmcard button.on{background:var(--nc)!important;color:var(--nc-on)!important;border-color:var(--nc)!important}
 
-/* 虹色テーマ(themes シートに rainbow と書く): アクセント色が虹色に少しずつ変わる。--hue を段階的に動かして負荷を抑える */
-@property --hue{syntax:"<number>";inherits:true;initial-value:0}
-@keyframes rbhue{to{--hue:360}}
-:root[data-rb]{animation:rbhue 14s steps(56) infinite;--nc:hsl(var(--hue) 100% 55%)!important}
+/* 虹色テーマ(themes シートに rainbow と書く): 色は固定。文字・線・ボタンを虹色のグラデーションにする */
+:root[data-rb]{--nc:#c15bff}
+:root[data-rb] .btn:not(.sub),:root[data-rb] .chip.on,:root[data-rb] .tabbar button[aria-selected=true]:not(.fab),:root[data-rb] .cd.sel{background:linear-gradient(90deg,#ff6b6b,#ffb347,#ffe66b,#7be07b,#5bc8ff,#9b8cff,#ff7ad9)!important;color:#161616!important}
 :root[data-rb] .brand{padding-bottom:.15em;background:linear-gradient(90deg,#ff4d4d,#ff9a1f,#ffe83b,#3bd96a,#3bb8ff,#7a5bff,#ff4fd8);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent}
 :root[data-rb] .topbar{border-bottom:3px solid transparent!important;border-image:linear-gradient(90deg,#ff4d4d,#ff9a1f,#ffe83b,#3bd96a,#3bb8ff,#7a5bff,#ff4fd8) 1!important}
 :root[data-rb] .tabbar{border-top:3px solid transparent!important;border-image:linear-gradient(90deg,#ff4d4d,#ff9a1f,#ffe83b,#3bd96a,#3bb8ff,#7a5bff,#ff4fd8) 1!important}
